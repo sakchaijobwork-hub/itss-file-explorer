@@ -163,6 +163,26 @@ export function FileList({ searchQuery }: { searchQuery: string }) {
     clearSelection();
   }
 
+  const pendingSelectPath = useFileStore((s) => s.pendingSelectPath);
+  const setPendingSelectPath = useFileStore((s) => s.setPendingSelectPath);
+
+  useEffect(() => {
+    if (!pendingSelectPath || !activeTab) return;
+    const expectedParent = pendingSelectPath.replace(/[/\\][^/\\]+[/\\]?$/, "") || "/";
+    // Back/Up didn't land in the direct parent of the folder we left (e.g.
+    // history jumped elsewhere) — nothing sensible to highlight here.
+    if (activeTab.path !== expectedParent) {
+      setPendingSelectPath(null);
+      return;
+    }
+    if (loading) return; // wait for this directory's entries to finish loading
+    if (visibleOrderedPaths.includes(pendingSelectPath)) {
+      select(pendingSelectPath, "single");
+      rowElsRef.current.get(pendingSelectPath)?.scrollIntoView({ block: "nearest" });
+    }
+    setPendingSelectPath(null);
+  }, [pendingSelectPath, activeTab, loading, visibleOrderedPaths, select, setPendingSelectPath]);
+
   const typeAheadRef = useRef({ buffer: "", lastTime: 0 });
 
   useEffect(() => {

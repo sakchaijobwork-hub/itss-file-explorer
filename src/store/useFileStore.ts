@@ -19,6 +19,10 @@ interface FileStoreState {
 
   selectedPaths: Set<string>;
   lastSelectedPath: string | null;
+  // Path of the folder just left via goBack/goUp — the next directory listing
+  // selects and scrolls to this entry, matching Finder's "where you came
+  // from" behavior, then clears itself.
+  pendingSelectPath: string | null;
 
   clipboard: ClipboardState;
   recentlyPastedPaths: Set<string>;
@@ -55,6 +59,7 @@ interface FileStoreState {
   selectAll: () => void;
   clearSelection: () => void;
   setSelectedPaths: (paths: Iterable<string>) => void;
+  setPendingSelectPath: (path: string | null) => void;
 
   setClipboard: (mode: "copy" | "cut", paths: string[]) => void;
   clearClipboard: () => void;
@@ -84,6 +89,7 @@ export const useFileStore = create<FileStoreState>((set, get) => ({
 
   selectedPaths: new Set(),
   lastSelectedPath: null,
+  pendingSelectPath: null,
 
   clipboard: { mode: null, paths: [] },
   recentlyPastedPaths: new Set(),
@@ -166,36 +172,56 @@ export const useFileStore = create<FileStoreState>((set, get) => ({
         return { ...t, path, history, historyIndex: history.length - 1 };
       }),
       selectedPaths: new Set(),
+      // Set synchronously (not just by useDirectoryLoader's effect) so
+      // anything reacting to this same state update — e.g. the pending
+      // back-navigation selection in FileList — doesn't race against the
+      // previous directory's still-stale entries.
+      loading: true,
     }));
   },
 
   goBack: () => {
-    set((s) => ({
-      tabs: s.tabs.map((t) => {
-        if (t.id !== s.activeTabId || t.historyIndex <= 0) return t;
-        const historyIndex = t.historyIndex - 1;
-        return { ...t, path: t.history[historyIndex], historyIndex };
-      }),
-      selectedPaths: new Set(),
-    }));
+    set((s) => {
+      const current = s.tabs.find((t) => t.id === s.activeTabId);
+      const canGo = !!current && current.historyIndex > 0;
+      return {
+        tabs: s.tabs.map((t) => {
+          if (t.id !== s.activeTabId || t.historyIndex <= 0) return t;
+          const historyIndex = t.historyIndex - 1;
+          return { ...t, path: t.history[historyIndex], historyIndex };
+        }),
+        selectedPaths: new Set(),
+        loading: canGo ? true : s.loading,
+        // The folder we're leaving — if it turns out to be a child of the
+        // destination, FileList selects and scrolls to it once loaded.
+        pendingSelectPath: canGo ? current!.path : s.pendingSelectPath,
+      };
+    });
   },
 
   goForward: () => {
-    set((s) => ({
-      tabs: s.tabs.map((t) => {
-        if (t.id !== s.activeTabId || t.historyIndex >= t.history.length - 1) return t;
-        const historyIndex = t.historyIndex + 1;
-        return { ...t, path: t.history[historyIndex], historyIndex };
-      }),
-      selectedPaths: new Set(),
-    }));
+    set((s) => {
+      const current = s.tabs.find((t) => t.id === s.activeTabId);
+      const canGo = !!current && current.historyIndex < current.history.length - 1;
+      return {
+        tabs: s.tabs.map((t) => {
+          if (t.id !== s.activeTabId || t.historyIndex >= t.history.length - 1) return t;
+          const historyIndex = t.historyIndex + 1;
+          return { ...t, path: t.history[historyIndex], historyIndex };
+        }),
+        selectedPaths: new Set(),
+        loading: canGo ? true : s.loading,
+      };
+    });
   },
 
   goUp: () => {
     const tab = get().activeTab();
     if (!tab) return;
+    const childPath = tab.path;
     const parent = tab.path.replace(/[/\\][^/\\]+[/\\]?$/, "") || "/";
     get().navigateTo(parent || "/");
+    set({ pendingSelectPath: childPath });
   },
 
   canGoBack: () => {
@@ -241,6 +267,7 @@ export const useFileStore = create<FileStoreState>((set, get) => ({
   selectAll: () => set((s) => ({ selectedPaths: new Set(s.entries.map((e) => e.path)) })),
   clearSelection: () => set({ selectedPaths: new Set(), lastSelectedPath: null }),
   setSelectedPaths: (paths) => set({ selectedPaths: new Set(paths) }),
+  setPendingSelectPath: (path) => set({ pendingSelectPath: path }),
 
   setClipboard: (mode, paths) => set({ clipboard: { mode, paths } }),
   clearClipboard: () => set({ clipboard: { mode: null, paths: [] } }),
