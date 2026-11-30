@@ -730,16 +730,22 @@ export function FileList({ searchQuery }: { searchQuery: string }) {
   );
 }
 
-function DetailsHeader({
+function DetailsHeaderCol({
+  label,
+  k,
+  className,
   sortKey,
   sortDirection,
   onSort,
 }: {
+  label: string;
+  k: SortKey;
+  className?: string;
   sortKey: SortKey;
   sortDirection: "asc" | "desc";
   onSort: (key: SortKey) => void;
 }) {
-  const Col = ({ label, k, className }: { label: string; k: SortKey; className?: string }) => (
+  return (
     <button
       onClick={() => onSort(k)}
       className={clsx(
@@ -751,12 +757,23 @@ function DetailsHeader({
       {sortKey === k && (sortDirection === "asc" ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
     </button>
   );
+}
+
+function DetailsHeader({
+  sortKey,
+  sortDirection,
+  onSort,
+}: {
+  sortKey: SortKey;
+  sortDirection: "asc" | "desc";
+  onSort: (key: SortKey) => void;
+}) {
   return (
     <div className="grid grid-cols-[1fr_100px_160px_80px] items-center border-b border-black/5 dark:border-white/5">
-      <Col label="Name" k="name" />
-      <Col label="Size" k="size" />
-      <Col label="Modified" k="modifiedAt" />
-      <Col label="Type" k="type" />
+      <DetailsHeaderCol label="Name" k="name" sortKey={sortKey} sortDirection={sortDirection} onSort={onSort} />
+      <DetailsHeaderCol label="Size" k="size" sortKey={sortKey} sortDirection={sortDirection} onSort={onSort} />
+      <DetailsHeaderCol label="Modified" k="modifiedAt" sortKey={sortKey} sortDirection={sortDirection} onSort={onSort} />
+      <DetailsHeaderCol label="Type" k="type" sortKey={sortKey} sortDirection={sortDirection} onSort={onSort} />
     </div>
   );
 }
