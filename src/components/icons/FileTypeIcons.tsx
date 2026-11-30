@@ -159,6 +159,14 @@ export function PythonIcon(props: BadgeProps) {
   );
 }
 
+export function SolutionFileIcon(props: BadgeProps) {
+  return (
+    <SquircleBadge from="#9b5fd6" to="#5c2d91" {...props}>
+      <Letter text="SLN" size={7} y={15.5} />
+    </SquircleBadge>
+  );
+}
+
 export function GenericFileIcon(props: BadgeProps) {
   return (
     <svg viewBox="0 0 24 24" className={props.className} style={props.style} xmlns="http://www.w3.org/2000/svg">
