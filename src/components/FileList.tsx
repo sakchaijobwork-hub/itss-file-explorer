@@ -6,8 +6,8 @@ import { useUiStore } from "@/store/useUiStore";
 import { useFileOperations } from "@/hooks/useFileOperations";
 import { useVideoThumbnail } from "@/hooks/useVideoThumbnail";
 import { getFileIconComponent, getKindLabel } from "@/utils/fileIcon";
-import { formatBytes, formatDate } from "@/utils/format";
-import { setDraggingPaths, clearDraggingPaths } from "@/utils/dragState";
+import { formatBytes, formatDate, dirname } from "@/utils/format";
+import { setDraggingPaths, getDraggingPaths, clearDraggingPaths } from "@/utils/dragState";
 import { getFolderSize } from "@/utils/folderSize";
 import { TAG_HEX } from "@/utils/tagColors";
 import { RenameInput } from "./RenameInput";
@@ -63,8 +63,17 @@ export function FileList({ searchQuery }: { searchQuery: string }) {
   const gridIconSize = useUiStore((s) => s.gridIconSize);
   const activeTab = useFileStore((s) => s.tabs.find((t) => t.id === s.activeTabId));
 
-  const { renameEntry, openEntry, deleteSelection, copySelection, cutSelection, paste, createNewFolder, createNewFile } =
-    useFileOperations();
+  const {
+    renameEntry,
+    openEntry,
+    deleteSelection,
+    copySelection,
+    cutSelection,
+    paste,
+    createNewFolder,
+    createNewFile,
+    moveIntoFolder,
+  } = useFileOperations();
 
   const visibleEntries = useMemo(() => {
     let list = entries;
@@ -102,6 +111,7 @@ export function FileList({ searchQuery }: { searchQuery: string }) {
   );
 
   const rowElsRef = useRef(new Map<string, HTMLDivElement>());
+  const [dropTargetPath, setDropTargetPath] = useState<string | null>(null);
   const [marquee, setMarquee] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   const marqueeStateRef = useRef<{ x0: number; y0: number; baseSelection: Set<string>; additive: boolean } | null>(null);
   // While true, the click that immediately follows a mouseup is suppressed —
@@ -640,6 +650,37 @@ export function FileList({ searchQuery }: { searchQuery: string }) {
     await window.fileAPI.copy(paths, activeTab.path, opId);
   }
 
+  function handleFolderDragOver(entry: FileEntry, e: React.DragEvent) {
+    if (!entry.isDirectory) return;
+    if (!e.dataTransfer.types.includes("Files") && getDraggingPaths().length === 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = "move";
+    setDropTargetPath(entry.path);
+  }
+
+  function handleFolderDragLeave(entry: FileEntry) {
+    setDropTargetPath((p) => (p === entry.path ? null : p));
+  }
+
+  async function handleFolderDrop(entry: FileEntry, e: React.DragEvent) {
+    if (!entry.isDirectory) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setDropTargetPath(null);
+    // Rows here are dragged out via Electron's native OS-level drag (so the
+    // drag can also land on Finder/another app), not a normal browser drag,
+    // so dataTransfer.files is never populated for a drop that originated
+    // in this same list — read the paths tracked out-of-band instead. A
+    // drop that truly comes from outside the app (e.g. Finder) still
+    // arrives via dataTransfer.files as usual.
+    const tracked = getDraggingPaths();
+    const paths = tracked.length > 0 ? tracked : Array.from(e.dataTransfer.files).map((f) => window.fileAPI.getPathForFile(f));
+    const movable = paths.filter((p) => p !== entry.path && dirname(p) !== entry.path);
+    clearDraggingPaths();
+    if (movable.length > 0) await moveIntoFolder(movable, entry.path);
+  }
+
   return (
     <div
       className="flex-1 overflow-y-auto p-2"
@@ -712,6 +753,10 @@ export function FileList({ searchQuery }: { searchQuery: string }) {
               window.fileAPI.startDrag(paths);
             }}
             onDragEnd={clearDraggingPaths}
+            isDropTarget={dropTargetPath === item.entry.path}
+            onRowDragOver={(e) => handleFolderDragOver(item.entry, e)}
+            onRowDragLeave={() => handleFolderDragLeave(item.entry)}
+            onRowDrop={(e) => handleFolderDrop(item.entry, e)}
             onContextMenu={(e) => {
               e.preventDefault();
               e.stopPropagation();
@@ -876,6 +921,10 @@ function FileItem({
   onCancelRename,
   onDragStart,
   onDragEnd,
+  isDropTarget,
+  onRowDragOver,
+  onRowDragLeave,
+  onRowDrop,
   rowRef,
 }: {
   entry: FileEntry;
@@ -894,6 +943,10 @@ function FileItem({
   onCancelRename: () => void;
   onDragStart: (e: React.DragEvent) => void;
   onDragEnd: () => void;
+  isDropTarget: boolean;
+  onRowDragOver: (e: React.DragEvent) => void;
+  onRowDragLeave: (e: React.DragEvent) => void;
+  onRowDrop: (e: React.DragEvent) => void;
   rowRef?: (el: HTMLDivElement | null) => void;
 }) {
   const Icon = getFileIconComponent(entry.extension, entry.isDirectory);
@@ -929,7 +982,11 @@ function FileItem({
 
   const baseClasses = clsx(
     "group cursor-default select-none rounded-md transition-colors",
-    isSelected ? "bg-accent/20 ring-1 ring-accent/40" : "hover:bg-black/5 dark:hover:bg-white/5",
+    isDropTarget
+      ? "bg-accent/20 ring-2 ring-accent"
+      : isSelected
+        ? "bg-accent/20 ring-1 ring-accent/40"
+        : "hover:bg-black/5 dark:hover:bg-white/5",
     isCut && "opacity-50",
     isJustPasted && "animate-paste-flash"
   );
@@ -951,6 +1008,9 @@ function FileItem({
         draggable
         onDragStart={onDragStart}
         onDragEnd={onDragEnd}
+        onDragOver={onRowDragOver}
+        onDragLeave={onRowDragLeave}
+        onDrop={onRowDrop}
         title={entry.name}
       >
         <Thumbnail entry={entry} size={Math.round(iconSize * 0.4)} IconFallback={Icon} className="shrink-0" />
@@ -977,6 +1037,9 @@ function FileItem({
         draggable
         onDragStart={onDragStart}
         onDragEnd={onDragEnd}
+        onDragOver={onRowDragOver}
+        onDragLeave={onRowDragLeave}
+        onDrop={onRowDrop}
       >
         <FavoriteStar path={entry.path} isDirectory={entry.isDirectory} />
         <Thumbnail entry={entry} size={16} IconFallback={Icon} className="shrink-0" />
@@ -1003,6 +1066,9 @@ function FileItem({
       draggable
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
+      onDragOver={onRowDragOver}
+      onDragLeave={onRowDragLeave}
+      onDrop={onRowDrop}
     >
       <div className="flex items-center gap-2 overflow-hidden">
         <FavoriteStar path={entry.path} isDirectory={entry.isDirectory} />

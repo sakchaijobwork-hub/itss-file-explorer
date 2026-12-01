@@ -10,6 +10,7 @@ import {
   Columns3,
   FolderPlus,
   FilePlus,
+  Pencil,
   Trash2,
   Copy,
   Scissors,
@@ -176,6 +177,7 @@ export function Toolbar({ onSearch }: { onSearch: (q: string) => void }) {
   const theme = useFileStore((s) => s.theme);
   const toggleTheme = useFileStore((s) => s.toggleTheme);
   const selectedPaths = useFileStore((s) => s.selectedPaths);
+  const startRename = useFileStore((s) => s.startRename);
   const clipboard = useFileStore((s) => s.clipboard);
   const activeFileTab = useFileStore((s) => s.tabs.find((t) => t.id === s.activeTabId));
 
@@ -192,6 +194,7 @@ export function Toolbar({ onSearch }: { onSearch: (q: string) => void }) {
     useFileOperations();
 
   const hasSelection = selectedPaths.size > 0;
+  const hasSingleSelection = selectedPaths.size === 1;
 
   const refresh = () => {
     if (activeFileTab) window.fileAPI.readDir(activeFileTab.path);
@@ -285,6 +288,15 @@ export function Toolbar({ onSearch }: { onSearch: (q: string) => void }) {
             </RibbonGroup>
             <RibbonDivider />
             <RibbonGroup label="Organize">
+              <RibbonButton
+                onClick={() => {
+                  const [path] = selectedPaths;
+                  if (path) startRename(path);
+                }}
+                disabled={!hasSingleSelection}
+                icon={<Pencil className={iconLg} />}
+                label="Rename"
+              />
               <RibbonButton
                 onClick={() => deleteSelection(false)}
                 disabled={!hasSelection}

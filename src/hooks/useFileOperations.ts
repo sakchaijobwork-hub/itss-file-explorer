@@ -100,6 +100,17 @@ export function useFileOperations() {
     }
   }, [clearClipboard, pushUndoAction, flashPasted]);
 
+  const moveIntoFolder = useCallback(
+    async (paths: string[], destDir: string) => {
+      if (paths.length === 0) return;
+      const opId = `op-${++opCounter}`;
+      const items = await window.fileAPI.move(paths, destDir, opId);
+      if (items.length === 0) return;
+      pushUndoAction({ type: "move", items });
+    },
+    [pushUndoAction]
+  );
+
   const deleteSelection = useCallback(async (permanent = false) => {
     const { selectedPaths, entries } = useFileStore.getState();
     const paths = Array.from(selectedPaths);
@@ -212,6 +223,7 @@ export function useFileOperations() {
     copySelection,
     cutSelection,
     paste,
+    moveIntoFolder,
     deleteSelection,
     createNewFolder,
     createNewFile,
