@@ -148,7 +148,14 @@ export function useFileOperations() {
     async (oldPath: string, newName: string) => {
       if (!newName.trim()) return;
       await window.fileAPI.rename(oldPath, newName.trim());
-      pushUndoAction({ type: "rename", oldPath, newPath: joinPath(dirnameOf(oldPath), newName.trim()) });
+      const newPath = joinPath(dirnameOf(oldPath), newName.trim());
+      pushUndoAction({ type: "rename", oldPath, newPath });
+      // The directory watcher will reload entries shortly; mark loading so
+      // the pending-select effect waits for the fresh listing (with the
+      // renamed path in it) instead of acting on stale data, then select
+      // and scroll to the renamed/newly created entry once it lands.
+      useFileStore.getState().setLoading(true);
+      useFileStore.getState().setPendingSelectPath(newPath);
     },
     [pushUndoAction]
   );
