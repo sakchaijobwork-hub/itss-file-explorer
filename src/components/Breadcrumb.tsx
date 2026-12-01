@@ -61,9 +61,13 @@ export function Breadcrumb() {
 
   const segments = splitPathSegments(activeTab.path);
 
-  async function copyPath(path: string) {
-    const action = await window.fileAPI.showContextMenu([{ id: "copyPath", label: "Copy Path" }]);
+  async function copyPath(path: string, name: string) {
+    const action = await window.fileAPI.showContextMenu([
+      { id: "copyPath", label: "Copy Path" },
+      { id: "copyName", label: "Copy Name" },
+    ]);
     if (action === "copyPath") await navigator.clipboard.writeText(path);
+    else if (action === "copyName") await navigator.clipboard.writeText(name);
   }
 
   return (
@@ -72,7 +76,7 @@ export function Breadcrumb() {
       onDoubleClick={() => setEditing(true)}
       onContextMenu={(e) => {
         e.preventDefault();
-        copyPath(activeTab.path);
+        copyPath(activeTab.path, segments[segments.length - 1]?.label ?? activeTab.path);
       }}
     >
       {segments.map((seg, i) => (
@@ -83,7 +87,7 @@ export function Breadcrumb() {
             onContextMenu={(e) => {
               e.preventDefault();
               e.stopPropagation();
-              copyPath(seg.path);
+              copyPath(seg.path, seg.label);
             }}
             className="rounded px-1.5 py-0.5 hover:bg-black/5 dark:hover:bg-white/10"
           >

@@ -74,6 +74,7 @@ export function TabsBar() {
               e.preventDefault();
               showTabMenu(tab.id, tab.path, tab.color);
             }}
+            title={basename(tab.path) || tab.path}
             className={clsx(
               "group relative flex h-7 min-w-[120px] max-w-[180px] items-center gap-1.5 rounded-t-md px-3 text-xs transition-colors",
               tab.id === activeTabId
