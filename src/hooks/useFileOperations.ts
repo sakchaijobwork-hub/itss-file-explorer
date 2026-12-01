@@ -67,45 +67,36 @@ export function useFileOperations() {
     // The OS clipboard is the source of truth: if something outside the app (e.g.
     // Finder) copied different files since our own copy/cut, our in-app clipboard
     // state is stale and must not win over it.
-    try {
-      if (!matchesAppClipboard) {
-        clearClipboard();
-        if (osPaths.length === 0) return;
-        const createdPaths = await window.fileAPI.copy(osPaths, currentPath, opId);
-        if (createdPaths.length === 0) return;
-        pushUndoAction({
-          type: "copy",
-          sourcePaths: osPaths,
-          createdPaths,
-          destDir: currentPath,
-        });
-        flashPasted(createdPaths);
-        return;
-      }
-      if (clipboard.mode === "copy") {
-        const createdPaths = await window.fileAPI.copy(clipboard.paths, currentPath, opId);
-        if (createdPaths.length === 0) return;
-        pushUndoAction({
-          type: "copy",
-          sourcePaths: clipboard.paths,
-          createdPaths,
-          destDir: currentPath,
-        });
-        flashPasted(createdPaths);
-      } else if (clipboard.mode === "cut") {
-        const items = await window.fileAPI.move(clipboard.paths, currentPath, opId);
-        clearClipboard();
-        if (items.length === 0) return;
-        pushUndoAction({ type: "move", items });
-        flashPasted(items.map((i) => i.to));
-      }
-    } catch (err) {
-      // The main process already reports a failed/timed-out copy or move via a
-      // "fs:progress" event carrying `error` (see electron/main.ts's withTimeout) - the
-      // ProgressToast turns that into a visible red error toast. This catch only exists
-      // so a rejection that happens before any progress event (e.g. an immediate
-      // synchronous failure) doesn't become a silent, un-surfaced unhandled rejection.
-      console.error("Paste failed:", err);
+    if (!matchesAppClipboard) {
+      clearClipboard();
+      if (osPaths.length === 0) return;
+      const createdPaths = await window.fileAPI.copy(osPaths, currentPath, opId);
+      if (createdPaths.length === 0) return;
+      pushUndoAction({
+        type: "copy",
+        sourcePaths: osPaths,
+        createdPaths,
+        destDir: currentPath,
+      });
+      flashPasted(createdPaths);
+      return;
+    }
+    if (clipboard.mode === "copy") {
+      const createdPaths = await window.fileAPI.copy(clipboard.paths, currentPath, opId);
+      if (createdPaths.length === 0) return;
+      pushUndoAction({
+        type: "copy",
+        sourcePaths: clipboard.paths,
+        createdPaths,
+        destDir: currentPath,
+      });
+      flashPasted(createdPaths);
+    } else if (clipboard.mode === "cut") {
+      const items = await window.fileAPI.move(clipboard.paths, currentPath, opId);
+      clearClipboard();
+      if (items.length === 0) return;
+      pushUndoAction({ type: "move", items });
+      flashPasted(items.map((i) => i.to));
     }
   }, [clearClipboard, pushUndoAction, flashPasted]);
 
