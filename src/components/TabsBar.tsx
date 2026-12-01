@@ -1,3 +1,4 @@
+import { useRef, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { useFileStore } from "@/store/useFileStore";
 import { basename } from "@/utils/format";
@@ -29,6 +30,22 @@ export function TabsBar() {
   const activeTab = tabs.find((t) => t.id === activeTabId);
 
   const isMac = window.fileAPI.platform === "darwin";
+
+  // A much shorter delay than the native `title` tooltip (which runs on the
+  // OS/browser's own ~1.5s timer) — the full path is the whole point of
+  // hovering a truncated tab, so it should appear almost immediately.
+  const [hoveredTabId, setHoveredTabId] = useState<string | null>(null);
+  const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function handleTabMouseEnter(tabId: string) {
+    if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+    hoverTimeoutRef.current = setTimeout(() => setHoveredTabId(tabId), 250);
+  }
+  function handleTabMouseLeave() {
+    if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+    hoverTimeoutRef.current = null;
+    setHoveredTabId(null);
+  }
 
   async function showTabMenu(tabId: string, path: string, current: TagColor | undefined) {
     const action = await window.fileAPI.showContextMenu([
@@ -77,7 +94,9 @@ export function TabsBar() {
               e.preventDefault();
               showTabMenu(tab.id, tab.path, tab.color);
             }}
-            title={basename(tab.path) || tab.path}
+            onMouseEnter={() => handleTabMouseEnter(tab.id)}
+            onMouseLeave={handleTabMouseLeave}
+            aria-label={basename(tab.path) || tab.path}
             className={clsx(
               "group relative flex h-7 min-w-[120px] max-w-[180px] items-center gap-1.5 rounded-t-md px-3 text-xs transition-colors",
               tab.id === activeTabId
@@ -97,6 +116,11 @@ export function TabsBar() {
                   closeTab(tab.id);
                 }}
               />
+            )}
+            {hoveredTabId === tab.id && (
+              <div className="pointer-events-none absolute left-0 top-full z-50 mt-1.5 w-max max-w-[260px] rounded-md border border-black/10 bg-surface-light px-2.5 py-1.5 text-left text-xs font-normal text-gray-800 shadow-lg dark:border-white/10 dark:bg-surface-dark dark:text-gray-100">
+                {basename(tab.path) || tab.path}
+              </div>
             )}
           </button>
         ))}
