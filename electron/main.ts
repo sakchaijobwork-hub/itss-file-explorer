@@ -377,6 +377,26 @@ async function copyRecursive(src: string, dest: string) {
   }
 }
 
+/** A plain Node fs call against an unresponsive network mount (SMB/AFP share dropped mid-
+ * copy, NAS stalled, etc.) can hang indefinitely - there is no OS-level timeout, so it never
+ * errors, it just never resolves. That used to leave fs:copy/fs:move silently stuck forever
+ * with no way for the renderer to ever learn something went wrong (the "Copying 0/1" toast
+ * sits there permanently - reported when copying between two tabs pointed at different
+ * network paths). Races every per-item operation against this instead, so a stalled copy
+ * surfaces as a real error within a bounded time instead of hanging the whole operation. */
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error(`Timed out after ${Math.round(ms / 1000)}s - the source or destination location may be unreachable (${label})`));
+    }, ms);
+    promise.then(
+      (value) => { clearTimeout(timer); resolve(value); },
+      (err) => { clearTimeout(timer); reject(err); }
+    );
+  });
+}
+const FS_OP_TIMEOUT_MS = 30_000;
+
 async function pathExists(p: string): Promise<boolean> {
   try {
     await fs.access(p);
@@ -451,7 +471,20 @@ ipcMain.handle(
         currentFile: name,
         done: false,
       });
-      await copyRecursive(src, dest);
+      try {
+        await withTimeout(copyRecursive(src, dest), FS_OP_TIMEOUT_MS, name);
+      } catch (err) {
+        e.sender.send("fs:progress", {
+          id: opId,
+          op: "copy",
+          current: i,
+          total: sourcePaths.length,
+          currentFile: name,
+          done: true,
+          error: err instanceof Error ? err.message : String(err),
+        });
+        throw err;
+      }
       createdPaths.push(dest);
       i++;
     }
@@ -501,10 +534,29 @@ ipcMain.handle(
         done: false,
       });
       try {
-        await fs.rename(src, dest);
-      } catch {
-        await copyRecursive(src, dest);
-        await fs.rm(src, { recursive: true, force: true });
+        await withTimeout(
+          (async () => {
+            try {
+              await fs.rename(src, dest);
+            } catch {
+              await copyRecursive(src, dest);
+              await fs.rm(src, { recursive: true, force: true });
+            }
+          })(),
+          FS_OP_TIMEOUT_MS,
+          name
+        );
+      } catch (err) {
+        e.sender.send("fs:progress", {
+          id: opId,
+          op: "move",
+          current: i,
+          total: sourcePaths.length,
+          currentFile: name,
+          done: true,
+          error: err instanceof Error ? err.message : String(err),
+        });
+        throw err;
       }
       moved.push({ from: src, to: dest });
       i++;
