@@ -58,45 +58,52 @@ export function useFileOperations() {
     const opId = `op-${++opCounter}`;
     const currentPath = destDir ?? getCurrentPath();
     const clipboard = useFileStore.getState().clipboard;
-    const osPaths = await window.fileAPI.readClipboardFiles();
-    const matchesAppClipboard =
-      clipboard.paths.length > 0 &&
-      osPaths.length === clipboard.paths.length &&
-      osPaths.every((p) => clipboard.paths.includes(p));
+    try {
+      const osPaths = await window.fileAPI.readClipboardFiles();
+      const matchesAppClipboard =
+        clipboard.paths.length > 0 &&
+        osPaths.length === clipboard.paths.length &&
+        osPaths.every((p) => clipboard.paths.includes(p));
 
-    // The OS clipboard is the source of truth: if something outside the app (e.g.
-    // Finder) copied different files since our own copy/cut, our in-app clipboard
-    // state is stale and must not win over it.
-    if (!matchesAppClipboard) {
-      clearClipboard();
-      if (osPaths.length === 0) return;
-      const createdPaths = await window.fileAPI.copy(osPaths, currentPath, opId);
-      if (createdPaths.length === 0) return;
-      pushUndoAction({
-        type: "copy",
-        sourcePaths: osPaths,
-        createdPaths,
-        destDir: currentPath,
-      });
-      flashPasted(createdPaths);
-      return;
-    }
-    if (clipboard.mode === "copy") {
-      const createdPaths = await window.fileAPI.copy(clipboard.paths, currentPath, opId);
-      if (createdPaths.length === 0) return;
-      pushUndoAction({
-        type: "copy",
-        sourcePaths: clipboard.paths,
-        createdPaths,
-        destDir: currentPath,
-      });
-      flashPasted(createdPaths);
-    } else if (clipboard.mode === "cut") {
-      const items = await window.fileAPI.move(clipboard.paths, currentPath, opId);
-      clearClipboard();
-      if (items.length === 0) return;
-      pushUndoAction({ type: "move", items });
-      flashPasted(items.map((i) => i.to));
+      // The OS clipboard is the source of truth: if something outside the app (e.g.
+      // Finder) copied different files since our own copy/cut, our in-app clipboard
+      // state is stale and must not win over it.
+      if (!matchesAppClipboard) {
+        clearClipboard();
+        if (osPaths.length === 0) return;
+        const createdPaths = await window.fileAPI.copy(osPaths, currentPath, opId);
+        if (createdPaths.length === 0) return;
+        pushUndoAction({
+          type: "copy",
+          sourcePaths: osPaths,
+          createdPaths,
+          destDir: currentPath,
+        });
+        flashPasted(createdPaths);
+        return;
+      }
+      if (clipboard.mode === "copy") {
+        const createdPaths = await window.fileAPI.copy(clipboard.paths, currentPath, opId);
+        if (createdPaths.length === 0) return;
+        pushUndoAction({
+          type: "copy",
+          sourcePaths: clipboard.paths,
+          createdPaths,
+          destDir: currentPath,
+        });
+        flashPasted(createdPaths);
+      } else if (clipboard.mode === "cut") {
+        const items = await window.fileAPI.move(clipboard.paths, currentPath, opId);
+        clearClipboard();
+        if (items.length === 0) return;
+        pushUndoAction({ type: "move", items });
+        flashPasted(items.map((i) => i.to));
+      }
+    } catch (err) {
+      // Surface the failure instead of leaving it as a silent rejection —
+      // without this the progress toast (now always cleared by the main
+      // process) would disappear with no indication anything went wrong.
+      alert(err instanceof Error ? err.message : "Paste failed.");
     }
   }, [clearClipboard, pushUndoAction, flashPasted]);
 
@@ -104,9 +111,13 @@ export function useFileOperations() {
     async (paths: string[], destDir: string) => {
       if (paths.length === 0) return;
       const opId = `op-${++opCounter}`;
-      const items = await window.fileAPI.move(paths, destDir, opId);
-      if (items.length === 0) return;
-      pushUndoAction({ type: "move", items });
+      try {
+        const items = await window.fileAPI.move(paths, destDir, opId);
+        if (items.length === 0) return;
+        pushUndoAction({ type: "move", items });
+      } catch (err) {
+        alert(err instanceof Error ? err.message : "Move failed.");
+      }
     },
     [pushUndoAction]
   );

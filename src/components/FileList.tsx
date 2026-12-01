@@ -655,7 +655,11 @@ export function FileList() {
     if (!activeTab || e.dataTransfer.files.length === 0) return;
     const paths = Array.from(e.dataTransfer.files).map((f) => window.fileAPI.getPathForFile(f));
     const opId = `drop-${Date.now()}`;
-    await window.fileAPI.copy(paths, activeTab.path, opId);
+    try {
+      await window.fileAPI.copy(paths, activeTab.path, opId);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Copy failed.");
+    }
   }
 
   function handleFolderDragOver(entry: FileEntry, e: React.DragEvent) {

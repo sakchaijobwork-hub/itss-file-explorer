@@ -425,45 +425,53 @@ ipcMain.handle(
     let applyAll: ConflictChoice | null = null;
     const createdPaths: string[] = [];
     let i = 0;
-    for (const src of sourcePaths) {
-      const name = path.basename(src);
-      let dest = path.join(destDir, name);
-      if (await pathExists(dest)) {
-        let choice: ConflictChoice | null = applyAll;
-        if (!choice) {
-          const resolved = await resolveConflict(win, name, sourcePaths.length - i > 1);
-          choice = resolved.choice;
-          if (resolved.applyToAll) applyAll = choice;
+    try {
+      for (const src of sourcePaths) {
+        const name = path.basename(src);
+        let dest = path.join(destDir, name);
+        if (await pathExists(dest)) {
+          let choice: ConflictChoice | null = applyAll;
+          if (!choice) {
+            const resolved = await resolveConflict(win, name, sourcePaths.length - i > 1);
+            choice = resolved.choice;
+            if (resolved.applyToAll) applyAll = choice;
+          }
+          if (choice === "skip") {
+            i++;
+            continue;
+          }
+          if (choice === "keepBoth") {
+            dest = path.join(destDir, await generateUniqueName(destDir, name));
+          }
         }
-        if (choice === "skip") {
-          i++;
-          continue;
-        }
-        if (choice === "keepBoth") {
-          dest = path.join(destDir, await generateUniqueName(destDir, name));
-        }
+        e.sender.send("fs:progress", {
+          id: opId,
+          op: "copy",
+          current: i,
+          total: sourcePaths.length,
+          currentFile: name,
+          done: false,
+        });
+        await copyRecursive(src, dest);
+        createdPaths.push(dest);
+        i++;
       }
-      e.sender.send("fs:progress", {
-        id: opId,
-        op: "copy",
-        current: i,
-        total: sourcePaths.length,
-        currentFile: name,
-        done: false,
-      });
-      await copyRecursive(src, dest);
-      createdPaths.push(dest);
-      i++;
+      return createdPaths;
+    } finally {
+      // Always send a final "done" event, even on error — otherwise a
+      // mid-copy failure leaves the progress toast stuck forever with no
+      // way for the renderer to know the operation actually ended.
+      if (!e.sender.isDestroyed()) {
+        e.sender.send("fs:progress", {
+          id: opId,
+          op: "copy",
+          current: sourcePaths.length,
+          total: sourcePaths.length,
+          currentFile: "",
+          done: true,
+        });
+      }
     }
-    e.sender.send("fs:progress", {
-      id: opId,
-      op: "copy",
-      current: sourcePaths.length,
-      total: sourcePaths.length,
-      currentFile: "",
-      done: true,
-    });
-    return createdPaths;
   }
 );
 
@@ -474,50 +482,55 @@ ipcMain.handle(
     let applyAll: ConflictChoice | null = null;
     const moved: { from: string; to: string }[] = [];
     let i = 0;
-    for (const src of sourcePaths) {
-      const name = path.basename(src);
-      let dest = path.join(destDir, name);
-      if (await pathExists(dest)) {
-        let choice: ConflictChoice | null = applyAll;
-        if (!choice) {
-          const resolved = await resolveConflict(win, name, sourcePaths.length - i > 1);
-          choice = resolved.choice;
-          if (resolved.applyToAll) applyAll = choice;
+    try {
+      for (const src of sourcePaths) {
+        const name = path.basename(src);
+        let dest = path.join(destDir, name);
+        if (await pathExists(dest)) {
+          let choice: ConflictChoice | null = applyAll;
+          if (!choice) {
+            const resolved = await resolveConflict(win, name, sourcePaths.length - i > 1);
+            choice = resolved.choice;
+            if (resolved.applyToAll) applyAll = choice;
+          }
+          if (choice === "skip") {
+            i++;
+            continue;
+          }
+          if (choice === "keepBoth") {
+            dest = path.join(destDir, await generateUniqueName(destDir, name));
+          }
         }
-        if (choice === "skip") {
-          i++;
-          continue;
+        e.sender.send("fs:progress", {
+          id: opId,
+          op: "move",
+          current: i,
+          total: sourcePaths.length,
+          currentFile: name,
+          done: false,
+        });
+        try {
+          await fs.rename(src, dest);
+        } catch {
+          await copyRecursive(src, dest);
+          await fs.rm(src, { recursive: true, force: true });
         }
-        if (choice === "keepBoth") {
-          dest = path.join(destDir, await generateUniqueName(destDir, name));
-        }
+        moved.push({ from: src, to: dest });
+        i++;
       }
-      e.sender.send("fs:progress", {
-        id: opId,
-        op: "move",
-        current: i,
-        total: sourcePaths.length,
-        currentFile: name,
-        done: false,
-      });
-      try {
-        await fs.rename(src, dest);
-      } catch {
-        await copyRecursive(src, dest);
-        await fs.rm(src, { recursive: true, force: true });
+      return moved;
+    } finally {
+      if (!e.sender.isDestroyed()) {
+        e.sender.send("fs:progress", {
+          id: opId,
+          op: "move",
+          current: sourcePaths.length,
+          total: sourcePaths.length,
+          currentFile: "",
+          done: true,
+        });
       }
-      moved.push({ from: src, to: dest });
-      i++;
     }
-    e.sender.send("fs:progress", {
-      id: opId,
-      op: "move",
-      current: sourcePaths.length,
-      total: sourcePaths.length,
-      currentFile: "",
-      done: true,
-    });
-    return moved;
   }
 );
 
