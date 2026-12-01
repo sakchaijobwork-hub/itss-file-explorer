@@ -54,9 +54,9 @@ export function useFileOperations() {
     [setRecentlyPasted, clearRecentlyPasted, select]
   );
 
-  const paste = useCallback(async () => {
+  const paste = useCallback(async (destDir?: string) => {
     const opId = `op-${++opCounter}`;
-    const currentPath = getCurrentPath();
+    const currentPath = destDir ?? getCurrentPath();
     const clipboard = useFileStore.getState().clipboard;
     const osPaths = await window.fileAPI.readClipboardFiles();
     const matchesAppClipboard =
@@ -137,6 +137,9 @@ export function useFileOperations() {
       name = `New Folder ${++n}`;
     }
     const target = await window.fileAPI.createFolder(currentPath, name);
+    // An active search filter would hide the newly created folder from view
+    // right as its rename input appears — clear it so it's visible.
+    useFileStore.getState().setSearchQuery("");
     startRename(target);
     select(target, "single");
   }, [startRename, select]);
@@ -151,6 +154,7 @@ export function useFileOperations() {
       name = `New File ${++n}.txt`;
     }
     const target = await window.fileAPI.createFile(currentPath, name);
+    useFileStore.getState().setSearchQuery("");
     startRename(target);
     select(target, "single");
   }, [startRename, select]);

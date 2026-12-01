@@ -34,6 +34,7 @@ interface FileStoreState {
   groupByKind: boolean;
   theme: "light" | "dark";
   themeMode: "light" | "dark" | "auto";
+  searchQuery: string;
 
   renamingPath: string | null;
 
@@ -67,6 +68,7 @@ interface FileStoreState {
   setRecentlyPasted: (paths: string[]) => void;
   clearRecentlyPasted: () => void;
 
+  setSearchQuery: (query: string) => void;
   setViewMode: (mode: ViewMode) => void;
   setSort: (key: SortKey, direction?: SortDirection) => void;
   toggleHidden: () => void;
@@ -99,6 +101,7 @@ export const useFileStore = create<FileStoreState>((set, get) => ({
   sortDirection: "asc",
   showHidden: false,
   groupByKind: false,
+  searchQuery: "",
   theme: "dark",
   themeMode: "dark",
 
@@ -275,6 +278,7 @@ export const useFileStore = create<FileStoreState>((set, get) => ({
   setRecentlyPasted: (paths) => set({ recentlyPastedPaths: new Set(paths) }),
   clearRecentlyPasted: () => set({ recentlyPastedPaths: new Set() }),
 
+  setSearchQuery: (query) => set({ searchQuery: query }),
   setViewMode: (mode) => set({ viewMode: mode }),
   setSort: (key, direction) =>
     set((s) => ({

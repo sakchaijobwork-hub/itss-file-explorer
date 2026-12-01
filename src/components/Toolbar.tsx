@@ -20,6 +20,7 @@ import {
   Eye,
   EyeOff,
   Search,
+  X,
   FileSearch,
   LayoutGrid,
   Columns2,
@@ -160,7 +161,7 @@ function RibbonTabButton({
   );
 }
 
-export function Toolbar({ onSearch }: { onSearch: (q: string) => void }) {
+export function Toolbar() {
   const [activeTab, setActiveTab] = useState<RibbonTab>("home");
 
   const goBack = useFileStore((s) => s.goBack);
@@ -179,6 +180,8 @@ export function Toolbar({ onSearch }: { onSearch: (q: string) => void }) {
   const selectedPaths = useFileStore((s) => s.selectedPaths);
   const startRename = useFileStore((s) => s.startRename);
   const clipboard = useFileStore((s) => s.clipboard);
+  const searchQuery = useFileStore((s) => s.searchQuery);
+  const setSearchQuery = useFileStore((s) => s.setSearchQuery);
   const activeFileTab = useFileStore((s) => s.tabs.find((t) => t.id === s.activeTabId));
 
   const dualPane = useUiStore((s) => s.dualPane);
@@ -225,10 +228,23 @@ export function Toolbar({ onSearch }: { onSearch: (q: string) => void }) {
         <div className="relative w-full max-w-xs">
           <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
           <input
-            onChange={(e) => onSearch(e.target.value)}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search in this folder"
-            className="h-6 w-full rounded-md bg-black/5 pl-7 pr-2 text-xs outline-none placeholder:text-gray-400 focus:bg-black/10 dark:bg-white/5 dark:focus:bg-white/10"
+            className={clsx(
+              "h-6 w-full rounded-md bg-black/5 pl-7 text-xs outline-none placeholder:text-gray-400 focus:bg-black/10 dark:bg-white/5 dark:focus:bg-white/10",
+              searchQuery ? "pr-6" : "pr-2"
+            )}
           />
+          {searchQuery && (
+            <button
+              onClick={() => setSearchQuery("")}
+              title="Clear search"
+              className="absolute right-1.5 top-1/2 flex h-4 w-4 -translate-y-1/2 items-center justify-center rounded-full bg-red-500 text-white hover:bg-red-600"
+            >
+              <X className="h-2.5 w-2.5" strokeWidth={3} />
+            </button>
+          )}
         </div>
         <QuickButton onClick={() => openModal("contentSearch")} title="Search File Contents (⌘⇧F)">
           <FileSearch className={iconSm} />
@@ -280,7 +296,7 @@ export function Toolbar({ onSearch }: { onSearch: (q: string) => void }) {
                 label="Cut"
               />
               <RibbonButton
-                onClick={paste}
+                onClick={() => paste()}
                 disabled={clipboard.paths.length === 0}
                 icon={<Clipboard className={iconLg} />}
                 label="Paste"

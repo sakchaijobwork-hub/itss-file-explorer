@@ -32,7 +32,9 @@ function selectMode(e: React.MouseEvent): "single" | "toggle" | "range" {
   return "single";
 }
 
-export function FileList({ searchQuery }: { searchQuery: string }) {
+export function FileList() {
+  const searchQuery = useFileStore((s) => s.searchQuery);
+  const setSearchQuery = useFileStore((s) => s.setSearchQuery);
   const entries = useFileStore((s) => s.entries);
   const loading = useFileStore((s) => s.loading);
   const error = useFileStore((s) => s.error);
@@ -487,7 +489,12 @@ export function FileList({ searchQuery }: { searchQuery: string }) {
         copySelection();
         break;
       case "paste":
-        paste();
+        // Pasting via a folder's own context menu (vs. empty space) pastes
+        // into that folder, matching what right-clicking a folder and
+        // choosing Paste visually suggests — otherwise it silently pastes
+        // into the current directory instead, which for a cut item already
+        // there is a same-path move that spuriously asks to replace itself.
+        paste(entry?.isDirectory ? entry.path : undefined);
         break;
       case "rename":
         if (entry) startRename(entry.path);
@@ -614,6 +621,7 @@ export function FileList({ searchQuery }: { searchQuery: string }) {
         if (action.startsWith("template:") && activeTab) {
           const templatePath = action.slice("template:".length);
           window.fileAPI.createFromTemplate(templatePath, activeTab.path).then((target) => {
+            setSearchQuery("");
             startRename(target);
             select(target, "single");
           });

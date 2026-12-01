@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useFileStore } from "@/store/useFileStore";
 import { useUiStore } from "@/store/useUiStore";
 import { useDirectoryLoader } from "@/hooks/useDirectoryLoader";
@@ -20,7 +20,6 @@ import { QuickLookOverlay } from "@/components/QuickLookOverlay";
 import { loadSettings } from "@/utils/settings";
 
 export default function App() {
-  const [searchQuery, setSearchQuery] = useState("");
   const theme = useFileStore((s) => s.theme);
   const initTabs = useFileStore((s) => s.initTabs);
   const selectedPaths = useFileStore((s) => s.selectedPaths);
@@ -333,11 +332,11 @@ export default function App() {
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-surface-light text-gray-900 dark:bg-surface-dark dark:text-gray-100">
       <TabsBar />
       <UpdateBanner />
-      <Toolbar onSearch={setSearchQuery} />
+      <Toolbar />
       <Breadcrumb />
       <div className="relative flex flex-1 overflow-hidden">
         <Sidebar />
-        {viewMode === "columns" ? <ColumnView /> : <FileList searchQuery={searchQuery} />}
+        {viewMode === "columns" ? <ColumnView /> : <FileList />}
         {dualPane && <SecondaryPane />}
         <PreviewPanel />
         <ProgressToast />
