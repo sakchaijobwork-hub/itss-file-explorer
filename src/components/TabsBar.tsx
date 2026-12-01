@@ -70,6 +70,9 @@ export function TabsBar() {
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
+            onAuxClick={(e) => {
+              if (e.button === 1) closeTab(tab.id);
+            }}
             onContextMenu={(e) => {
               e.preventDefault();
               showTabMenu(tab.id, tab.path, tab.color);
