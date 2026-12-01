@@ -37,6 +37,32 @@ import { useFileOperations } from "@/hooks/useFileOperations";
 
 type RibbonTab = "home" | "view" | "tools";
 
+// Per-action icon colors. Toggle/active buttons (view layout, hidden files,
+// panes, etc.) pass `undefined` while active so the existing accent
+// highlight (inherited via currentColor) still wins.
+const ICON_COLOR = {
+  folder: "#D98A2B",
+  file: "#4B7BE0",
+  copy: "#4B7BE0",
+  cut: "#E2703A",
+  paste: "#3FA66B",
+  rename: "#8B6FD9",
+  trash: "#D9534F",
+  layout: "#4B7BE0",
+  arrange: "#3A7D79",
+  panes: "#4B7BE0",
+  duplicates: "#8B6FD9",
+  storage: "#E2703A",
+  recents: "#4B7BE0",
+  terminal: "#4A5568",
+  nav: "#5B6472",
+  refresh: "#3A7D79",
+  search: "#3A7D79",
+  sun: "#D98A2B",
+  moon: "#6366F1",
+  command: "#6366F1",
+} as const;
+
 function QuickButton({
   onClick,
   disabled,
@@ -211,16 +237,16 @@ export function Toolbar() {
       {/* Quick access row — navigation, search, and the controls used constantly */}
       <div className="flex h-8 items-center gap-1 border-b border-black/5 px-2 dark:border-white/5">
         <QuickButton onClick={goBack} disabled={!canGoBack} title="Back">
-          <ChevronLeft className={iconSm} />
+          <ChevronLeft className={iconSm} color={ICON_COLOR.nav} />
         </QuickButton>
         <QuickButton onClick={goForward} disabled={!canGoForward} title="Forward">
-          <ChevronRight className={iconSm} />
+          <ChevronRight className={iconSm} color={ICON_COLOR.nav} />
         </QuickButton>
         <QuickButton onClick={goUp} title="Up">
-          <ChevronUp className={iconSm} />
+          <ChevronUp className={iconSm} color={ICON_COLOR.nav} />
         </QuickButton>
         <QuickButton onClick={refresh} title="Refresh">
-          <RotateCw className="h-3.5 w-3.5" />
+          <RotateCw className="h-3.5 w-3.5" color={ICON_COLOR.refresh} />
         </QuickButton>
 
         <div className="flex-1" />
@@ -247,16 +273,20 @@ export function Toolbar() {
           )}
         </div>
         <QuickButton onClick={() => openModal("contentSearch")} title="Search File Contents (⌘⇧F)">
-          <FileSearch className={iconSm} />
+          <FileSearch className={iconSm} color={ICON_COLOR.search} />
         </QuickButton>
 
         <div className="mx-1 h-5 w-px bg-black/10 dark:bg-white/10" />
 
         <QuickButton onClick={toggleTheme} title="Toggle Theme">
-          {theme === "dark" ? <Sun className={iconSm} /> : <Moon className={iconSm} />}
+          {theme === "dark" ? (
+            <Sun className={iconSm} color={ICON_COLOR.sun} />
+          ) : (
+            <Moon className={iconSm} color={ICON_COLOR.moon} />
+          )}
         </QuickButton>
         <QuickButton onClick={() => setCommandPaletteOpen(true)} title="Command Palette (⌘K)">
-          <Command className={iconSm} />
+          <Command className={iconSm} color={ICON_COLOR.command} />
         </QuickButton>
       </div>
 
@@ -278,27 +308,35 @@ export function Toolbar() {
         {activeTab === "home" && (
           <>
             <RibbonGroup label="New">
-              <RibbonButton onClick={createNewFolder} icon={<FolderPlus className={iconLg} />} label="New Folder" />
-              <RibbonButton onClick={createNewFile} icon={<FilePlus className={iconLg} />} label="New File" />
+              <RibbonButton
+                onClick={createNewFolder}
+                icon={<FolderPlus className={iconLg} color={ICON_COLOR.folder} />}
+                label="New Folder"
+              />
+              <RibbonButton
+                onClick={createNewFile}
+                icon={<FilePlus className={iconLg} color={ICON_COLOR.file} />}
+                label="New File"
+              />
             </RibbonGroup>
             <RibbonDivider />
             <RibbonGroup label="Clipboard">
               <RibbonButton
                 onClick={copySelection}
                 disabled={!hasSelection}
-                icon={<Copy className={iconLg} />}
+                icon={<Copy className={iconLg} color={ICON_COLOR.copy} />}
                 label="Copy"
               />
               <RibbonButton
                 onClick={cutSelection}
                 disabled={!hasSelection}
-                icon={<Scissors className={iconLg} />}
+                icon={<Scissors className={iconLg} color={ICON_COLOR.cut} />}
                 label="Cut"
               />
               <RibbonButton
                 onClick={() => paste()}
                 disabled={clipboard.paths.length === 0}
-                icon={<Clipboard className={iconLg} />}
+                icon={<Clipboard className={iconLg} color={ICON_COLOR.paste} />}
                 label="Paste"
               />
             </RibbonGroup>
@@ -310,13 +348,13 @@ export function Toolbar() {
                   if (path) startRename(path);
                 }}
                 disabled={!hasSingleSelection}
-                icon={<Pencil className={iconLg} />}
+                icon={<Pencil className={iconLg} color={ICON_COLOR.rename} />}
                 label="Rename"
               />
               <RibbonButton
                 onClick={() => deleteSelection(false)}
                 disabled={!hasSelection}
-                icon={<Trash2 className={iconLg} />}
+                icon={<Trash2 className={iconLg} color={ICON_COLOR.trash} />}
                 label="Trash"
               />
             </RibbonGroup>
@@ -329,25 +367,25 @@ export function Toolbar() {
               <RibbonButton
                 onClick={() => setViewMode("grid")}
                 active={viewMode === "grid"}
-                icon={<Grid2x2 className={iconLg} />}
+                icon={<Grid2x2 className={iconLg} color={viewMode === "grid" ? undefined : ICON_COLOR.layout} />}
                 label="Grid"
               />
               <RibbonButton
                 onClick={() => setViewMode("list")}
                 active={viewMode === "list"}
-                icon={<List className={iconLg} />}
+                icon={<List className={iconLg} color={viewMode === "list" ? undefined : ICON_COLOR.layout} />}
                 label="List"
               />
               <RibbonButton
                 onClick={() => setViewMode("details")}
                 active={viewMode === "details"}
-                icon={<Rows3 className={iconLg} />}
+                icon={<Rows3 className={iconLg} color={viewMode === "details" ? undefined : ICON_COLOR.layout} />}
                 label="Details"
               />
               <RibbonButton
                 onClick={() => setViewMode("columns")}
                 active={viewMode === "columns"}
-                icon={<Columns3 className={iconLg} />}
+                icon={<Columns3 className={iconLg} color={viewMode === "columns" ? undefined : ICON_COLOR.layout} />}
                 label="Columns"
               />
             </RibbonGroup>
@@ -357,13 +395,19 @@ export function Toolbar() {
                 <RibbonRowButton
                   onClick={toggleHidden}
                   active={showHidden}
-                  icon={showHidden ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                  icon={
+                    showHidden ? (
+                      <Eye className="h-3.5 w-3.5" />
+                    ) : (
+                      <EyeOff className="h-3.5 w-3.5" color={ICON_COLOR.arrange} />
+                    )
+                  }
                   label="Hidden files"
                 />
                 <RibbonRowButton
                   onClick={toggleGroupByKind}
                   active={groupByKind}
-                  icon={<LayoutGrid className="h-3.5 w-3.5" />}
+                  icon={<LayoutGrid className="h-3.5 w-3.5" color={groupByKind ? undefined : ICON_COLOR.arrange} />}
                   label="Group by kind"
                 />
                 {viewMode === "grid" && (
@@ -387,13 +431,13 @@ export function Toolbar() {
               <RibbonButton
                 onClick={togglePreview}
                 active={previewOpen}
-                icon={<Eye className={iconLg} />}
+                icon={<Eye className={iconLg} color={previewOpen ? undefined : ICON_COLOR.panes} />}
                 label="Preview"
               />
               <RibbonButton
                 onClick={toggleDualPane}
                 active={dualPane}
-                icon={<Columns2 className={iconLg} />}
+                icon={<Columns2 className={iconLg} color={dualPane ? undefined : ICON_COLOR.panes} />}
                 label="Dual Pane"
               />
             </RibbonGroup>
@@ -405,21 +449,25 @@ export function Toolbar() {
             <RibbonGroup label="Analyze">
               <RibbonButton
                 onClick={() => openModal("duplicates")}
-                icon={<CopyIcon className={iconLg} />}
+                icon={<CopyIcon className={iconLg} color={ICON_COLOR.duplicates} />}
                 label="Duplicates"
               />
               <RibbonButton
                 onClick={() => openModal("storage")}
-                icon={<HardDrive className={iconLg} />}
+                icon={<HardDrive className={iconLg} color={ICON_COLOR.storage} />}
                 label="Storage"
               />
             </RibbonGroup>
             <RibbonDivider />
             <RibbonGroup label="Quick Access">
-              <RibbonButton onClick={() => openModal("recents")} icon={<Clock className={iconLg} />} label="Recents" />
+              <RibbonButton
+                onClick={() => openModal("recents")}
+                icon={<Clock className={iconLg} color={ICON_COLOR.recents} />}
+                label="Recents"
+              />
               <RibbonButton
                 onClick={() => activeFileTab && window.fileAPI.openTerminal(activeFileTab.path)}
-                icon={<Terminal className={iconLg} />}
+                icon={<Terminal className={iconLg} color={ICON_COLOR.terminal} />}
                 label="Terminal"
               />
             </RibbonGroup>
