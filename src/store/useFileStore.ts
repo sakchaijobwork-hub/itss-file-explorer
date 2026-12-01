@@ -134,7 +134,7 @@ export const useFileStore = create<FileStoreState>((set, get) => ({
 
   activeTab: () => get().tabs.find((t) => t.id === get().activeTabId),
 
-  setActiveTab: (id) => set({ activeTabId: id, selectedPaths: new Set() }),
+  setActiveTab: (id) => set({ activeTabId: id, selectedPaths: new Set(), searchQuery: "" }),
 
   openTab: (path) => {
     const id = newTabId();
@@ -142,6 +142,7 @@ export const useFileStore = create<FileStoreState>((set, get) => ({
       tabs: [...s.tabs, { id, path, history: [path], historyIndex: 0 }],
       activeTabId: id,
       selectedPaths: new Set(),
+      searchQuery: "",
     }));
   },
 
@@ -175,6 +176,9 @@ export const useFileStore = create<FileStoreState>((set, get) => ({
         return { ...t, path, history, historyIndex: history.length - 1 };
       }),
       selectedPaths: new Set(),
+      // A search filters "in this folder" — carrying it into the folder
+      // just opened would hide everything that doesn't happen to match.
+      searchQuery: "",
       // Set synchronously (not just by useDirectoryLoader's effect) so
       // anything reacting to this same state update — e.g. the pending
       // back-navigation selection in FileList — doesn't race against the
@@ -194,6 +198,7 @@ export const useFileStore = create<FileStoreState>((set, get) => ({
           return { ...t, path: t.history[historyIndex], historyIndex };
         }),
         selectedPaths: new Set(),
+        searchQuery: canGo ? "" : s.searchQuery,
         loading: canGo ? true : s.loading,
         // The folder we're leaving — if it turns out to be a child of the
         // destination, FileList selects and scrolls to it once loaded.
@@ -213,6 +218,7 @@ export const useFileStore = create<FileStoreState>((set, get) => ({
           return { ...t, path: t.history[historyIndex], historyIndex };
         }),
         selectedPaths: new Set(),
+        searchQuery: canGo ? "" : s.searchQuery,
         loading: canGo ? true : s.loading,
       };
     });
