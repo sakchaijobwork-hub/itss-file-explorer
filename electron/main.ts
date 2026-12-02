@@ -542,11 +542,19 @@ ipcMain.on("fs:startDrag", (e, filePaths: string[]) => {
   e.sender.startDrag({ file: filePaths[0], files: filePaths, icon });
 });
 
+function decodeXmlEntities(s: string): string {
+  // Reverses the &/</> escaping fs:writeClipboardFiles applies below —
+  // without it, any path containing one of those characters (e.g. a folder
+  // named "... & ...") comes back from the OS clipboard with a literal
+  // "&amp;" still in it, which never matches a real file on disk.
+  return s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+}
+
 ipcMain.handle("fs:readClipboardFiles", () => {
   if (process.platform === "darwin") {
     try {
       const plist = clipboard.readBuffer("NSFilenamesPboardType").toString("utf8");
-      const paths = [...plist.matchAll(/<string>(.*?)<\/string>/g)].map((m) => m[1]);
+      const paths = [...plist.matchAll(/<string>(.*?)<\/string>/g)].map((m) => decodeXmlEntities(m[1]));
       if (paths.length > 0) return paths;
     } catch {
       // fall through to uri-list
