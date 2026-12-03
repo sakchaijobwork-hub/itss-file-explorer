@@ -85,8 +85,8 @@ function QuickButton({
         "flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors",
         disabled
           ? "cursor-default opacity-30"
-          : "hover:bg-black/5 dark:hover:bg-white/10",
-        active && "bg-accent/15 text-accent"
+          : "hover:bg-black/[0.04] dark:hover:bg-white/[0.06]",
+        active && "bg-accent/10 text-accent ring-1 ring-inset ring-accent/30"
       )}
     >
       {children}
@@ -113,11 +113,13 @@ function RibbonButton({
       disabled={disabled}
       title={label}
       className={clsx(
-        "flex h-14 w-[58px] shrink-0 flex-col items-center justify-start gap-1 rounded-lg pt-1 text-center text-[10.5px] leading-tight transition-colors",
+        "flex h-12 w-[54px] shrink-0 flex-col items-center justify-center gap-1 rounded-md text-center text-[10px] leading-tight transition-colors",
         disabled
           ? "cursor-default opacity-30"
-          : "hover:bg-black/5 dark:hover:bg-white/10",
-        active && "bg-accent/15 text-accent"
+          : "hover:bg-black/[0.04] dark:hover:bg-white/[0.06]",
+        active
+          ? "bg-accent/10 text-accent ring-1 ring-inset ring-accent/40"
+          : "text-gray-600 dark:text-gray-300"
       )}
     >
       {icon}
@@ -142,7 +144,9 @@ function RibbonRowButton({
       onClick={onClick}
       className={clsx(
         "flex h-6 items-center gap-1.5 whitespace-nowrap rounded-md px-1.5 text-[11.5px] transition-colors",
-        active ? "bg-accent/15 text-accent" : "hover:bg-black/5 dark:hover:bg-white/10"
+        active
+          ? "bg-accent/10 text-accent ring-1 ring-inset ring-accent/30"
+          : "text-gray-700 hover:bg-black/[0.04] dark:text-gray-300 dark:hover:bg-white/[0.06]"
       )}
     >
       {icon}
@@ -151,13 +155,11 @@ function RibbonRowButton({
   );
 }
 
-function RibbonGroup({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex shrink-0 flex-col items-center justify-between px-2.5 pb-1 pt-0.5">
-      <div className="flex items-center gap-1">{children}</div>
-      <span className="mt-1 whitespace-nowrap text-[10.5px] text-gray-500 dark:text-gray-400">{label}</span>
-    </div>
-  );
+// Word's Mac ribbon groups controls with spacing and hairline dividers
+// alone — no caption under each cluster — so this intentionally renders
+// no label, unlike the classic Windows-ribbon group-name convention.
+function RibbonGroup({ children }: { children: React.ReactNode }) {
+  return <div className="flex shrink-0 items-center gap-0.5 px-1.5">{children}</div>;
 }
 
 function RibbonDivider() {
@@ -177,12 +179,14 @@ function RibbonTabButton({
     <button
       onClick={onClick}
       className={clsx(
-        "relative px-3.5 text-[12.5px] font-semibold tracking-wide transition-colors",
-        active ? "text-accent" : "text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-100"
+        "relative px-3 text-[12.5px] tracking-tight transition-colors",
+        active
+          ? "font-semibold text-accent"
+          : "font-medium text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
       )}
     >
       {children}
-      {active && <span className="absolute inset-x-2.5 bottom-0 h-0.5 rounded-t-full bg-accent" />}
+      {active && <span className="absolute inset-x-3 -bottom-px h-[2.5px] bg-accent" />}
     </button>
   );
 }
@@ -291,7 +295,7 @@ export function Toolbar() {
       </div>
 
       {/* Ribbon tabs */}
-      <div className="flex h-[30px] items-stretch gap-0.5 px-2">
+      <div className="flex h-7 items-stretch gap-0.5 border-b border-black/5 px-2 dark:border-white/5">
         <RibbonTabButton active={activeTab === "home"} onClick={() => setActiveTab("home")}>
           Home
         </RibbonTabButton>
@@ -304,10 +308,10 @@ export function Toolbar() {
       </div>
 
       {/* Ribbon body */}
-      <div className="flex min-h-[72px] items-stretch gap-0.5 overflow-x-auto bg-surface-light px-2.5 py-1.5 dark:bg-surface-dark">
+      <div className="flex h-16 items-center gap-0.5 overflow-x-auto bg-surface-light px-1.5 py-1 dark:bg-surface-dark">
         {activeTab === "home" && (
           <>
-            <RibbonGroup label="New">
+            <RibbonGroup>
               <RibbonButton
                 onClick={createNewFolder}
                 icon={<FolderPlus className={iconLg} color={ICON_COLOR.folder} />}
@@ -320,7 +324,7 @@ export function Toolbar() {
               />
             </RibbonGroup>
             <RibbonDivider />
-            <RibbonGroup label="Clipboard">
+            <RibbonGroup>
               <RibbonButton
                 onClick={copySelection}
                 disabled={!hasSelection}
@@ -341,7 +345,7 @@ export function Toolbar() {
               />
             </RibbonGroup>
             <RibbonDivider />
-            <RibbonGroup label="Organize">
+            <RibbonGroup>
               <RibbonButton
                 onClick={() => {
                   const [path] = selectedPaths;
@@ -363,7 +367,7 @@ export function Toolbar() {
 
         {activeTab === "view" && (
           <>
-            <RibbonGroup label="Layout">
+            <RibbonGroup>
               <RibbonButton
                 onClick={() => setViewMode("grid")}
                 active={viewMode === "grid"}
@@ -390,7 +394,7 @@ export function Toolbar() {
               />
             </RibbonGroup>
             <RibbonDivider />
-            <RibbonGroup label="Arrange">
+            <RibbonGroup>
               <div className="flex flex-col justify-center gap-0.5">
                 <RibbonRowButton
                   onClick={toggleHidden}
@@ -427,7 +431,7 @@ export function Toolbar() {
               </div>
             </RibbonGroup>
             <RibbonDivider />
-            <RibbonGroup label="Panes">
+            <RibbonGroup>
               <RibbonButton
                 onClick={togglePreview}
                 active={previewOpen}
@@ -446,7 +450,7 @@ export function Toolbar() {
 
         {activeTab === "tools" && (
           <>
-            <RibbonGroup label="Analyze">
+            <RibbonGroup>
               <RibbonButton
                 onClick={() => openModal("duplicates")}
                 icon={<CopyIcon className={iconLg} color={ICON_COLOR.duplicates} />}
@@ -459,7 +463,7 @@ export function Toolbar() {
               />
             </RibbonGroup>
             <RibbonDivider />
-            <RibbonGroup label="Quick Access">
+            <RibbonGroup>
               <RibbonButton
                 onClick={() => openModal("recents")}
                 icon={<Clock className={iconLg} color={ICON_COLOR.recents} />}

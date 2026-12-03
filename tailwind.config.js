@@ -5,12 +5,11 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        // "Wayfinder" palette — a warm signal amber (the same gold already
-        // used for favorites) replaces the generic default-blue accent,
-        // with a cool slate-navy base and a muted teal for secondary cues.
+        // Mac system blue — matches the Word-for-Mac ribbon this toolbar
+        // is styled after, replacing the earlier "Wayfinder" amber accent.
         accent: {
-          DEFAULT: "#D98A2B",
-          hover: "#B9711A",
+          DEFAULT: "#0A84FF",
+          hover: "#0768D1",
         },
         compass: {
           DEFAULT: "#3A7D79",
@@ -34,8 +33,8 @@ module.exports = {
       },
       keyframes: {
         "paste-flash": {
-          "0%, 40%": { backgroundColor: "rgba(217, 138, 43, 0.35)" },
-          "100%": { backgroundColor: "rgba(217, 138, 43, 0)" },
+          "0%, 40%": { backgroundColor: "rgba(10, 132, 255, 0.35)" },
+          "100%": { backgroundColor: "rgba(10, 132, 255, 0)" },
         },
       },
       animation: {
