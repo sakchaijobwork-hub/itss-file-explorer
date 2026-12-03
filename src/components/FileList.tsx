@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import { ChevronUp, ChevronDown, Play, Star } from "lucide-react";
 import { useFileStore, sortEntries } from "@/store/useFileStore";
@@ -30,6 +30,22 @@ function selectMode(e: React.MouseEvent): "single" | "toggle" | "range" {
   if (e.shiftKey) return "range";
   if (e.metaKey || e.ctrlKey) return "toggle";
   return "single";
+}
+
+const DEFAULT_COLUMN_WIDTHS = { name: 280, size: 100, modifiedAt: 160, type: 90 };
+const MIN_COLUMN_WIDTHS = { name: 120, size: 60, modifiedAt: 110, type: 60 };
+type ColumnWidths = typeof DEFAULT_COLUMN_WIDTHS;
+type ResizableColumn = keyof ColumnWidths;
+
+function loadColumnWidths(): ColumnWidths {
+  try {
+    const raw = localStorage.getItem("itss-details-column-widths");
+    if (!raw) return DEFAULT_COLUMN_WIDTHS;
+    const parsed = JSON.parse(raw);
+    return { ...DEFAULT_COLUMN_WIDTHS, ...parsed };
+  } catch {
+    return DEFAULT_COLUMN_WIDTHS;
+  }
 }
 
 export function FileList() {
@@ -113,6 +129,38 @@ export function FileList() {
   );
 
   const rowElsRef = useRef(new Map<string, HTMLDivElement>());
+  const [columnWidths, setColumnWidthsState] = useState(loadColumnWidths);
+  const columnWidthsRef = useRef(columnWidths);
+  function setColumnWidths(w: ColumnWidths) {
+    columnWidthsRef.current = w;
+    setColumnWidthsState(w);
+  }
+  const startColumnResize = useCallback((col: ResizableColumn, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const startX = e.clientX;
+    const startWidth = columnWidthsRef.current[col];
+    const prevCursor = document.body.style.cursor;
+    const prevUserSelect = document.body.style.userSelect;
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+
+    function onMouseMove(ev: MouseEvent) {
+      const next = Math.max(MIN_COLUMN_WIDTHS[col], startWidth + (ev.clientX - startX));
+      setColumnWidths({ ...columnWidthsRef.current, [col]: next });
+    }
+    function onMouseUp() {
+      document.removeEventListener("mousemove", onMouseMove);
+      document.removeEventListener("mouseup", onMouseUp);
+      document.body.style.cursor = prevCursor;
+      document.body.style.userSelect = prevUserSelect;
+      localStorage.setItem("itss-details-column-widths", JSON.stringify(columnWidthsRef.current));
+    }
+    document.addEventListener("mousemove", onMouseMove);
+    document.addEventListener("mouseup", onMouseUp);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const detailsGridTemplate = `${columnWidths.name}px ${columnWidths.size}px ${columnWidths.modifiedAt}px ${columnWidths.type}px`;
   const [dropTargetPath, setDropTargetPath] = useState<string | null>(null);
   const [marquee, setMarquee] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   const marqueeStateRef = useRef<{ x0: number; y0: number; baseSelection: Set<string>; additive: boolean } | null>(null);
@@ -695,7 +743,7 @@ export function FileList() {
 
   return (
     <div
-      className="flex-1 overflow-y-auto p-2"
+      className="flex-1 overflow-x-auto overflow-y-auto p-2"
       onClick={handleEmptySpaceClick}
       onMouseDown={startMarquee}
       onContextMenu={(e) => {
@@ -719,7 +767,13 @@ export function FileList() {
         />
       )}
       {viewMode === "details" && (
-        <DetailsHeader sortKey={sortKey} sortDirection={sortDirection} onSort={setSort} />
+        <DetailsHeader
+          sortKey={sortKey}
+          sortDirection={sortDirection}
+          onSort={setSort}
+          gridTemplateColumns={detailsGridTemplate}
+          onResizeStart={startColumnResize}
+        />
       )}
       <div
         className={clsx(
@@ -743,6 +797,7 @@ export function FileList() {
             key={item.entry.path}
             entry={item.entry}
             viewMode={viewMode}
+            gridTemplateColumns={detailsGridTemplate}
             isSelected={selectedPaths.has(item.entry.path)}
             isCut={clipboard.mode === "cut" && clipboard.paths.includes(item.entry.path)}
             isJustPasted={recentlyPastedPaths.has(item.entry.path)}
@@ -790,29 +845,41 @@ export function FileList() {
 function DetailsHeaderCol({
   label,
   k,
+  col,
   className,
   sortKey,
   sortDirection,
   onSort,
+  onResizeStart,
 }: {
   label: string;
   k: SortKey;
+  col?: ResizableColumn;
   className?: string;
   sortKey: SortKey;
   sortDirection: "asc" | "desc";
   onSort: (key: SortKey) => void;
+  onResizeStart?: (col: ResizableColumn, e: React.MouseEvent) => void;
 }) {
   return (
-    <button
-      onClick={() => onSort(k)}
-      className={clsx(
-        "flex items-center gap-1 px-2 py-1 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400 hover:text-gray-600 dark:hover:text-gray-200",
-        className
+    <div className="relative flex h-7 items-center">
+      <button
+        onClick={() => onSort(k)}
+        className={clsx(
+          "flex items-center gap-1 px-2 py-1 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-400 hover:text-gray-600 dark:hover:text-gray-200",
+          className
+        )}
+      >
+        {label}
+        {sortKey === k && (sortDirection === "asc" ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
+      </button>
+      {col && onResizeStart && (
+        <div
+          className="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-accent/40"
+          onMouseDown={(e) => onResizeStart(col, e)}
+        />
       )}
-    >
-      {label}
-      {sortKey === k && (sortDirection === "asc" ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
-    </button>
+    </div>
   );
 }
 
@@ -820,16 +887,20 @@ function DetailsHeader({
   sortKey,
   sortDirection,
   onSort,
+  gridTemplateColumns,
+  onResizeStart,
 }: {
   sortKey: SortKey;
   sortDirection: "asc" | "desc";
   onSort: (key: SortKey) => void;
+  gridTemplateColumns: string;
+  onResizeStart: (col: ResizableColumn, e: React.MouseEvent) => void;
 }) {
   return (
-    <div className="grid grid-cols-[1fr_100px_160px_80px] items-center border-b border-black/5 dark:border-white/5">
-      <DetailsHeaderCol label="Name" k="name" sortKey={sortKey} sortDirection={sortDirection} onSort={onSort} />
-      <DetailsHeaderCol label="Size" k="size" sortKey={sortKey} sortDirection={sortDirection} onSort={onSort} />
-      <DetailsHeaderCol label="Modified" k="modifiedAt" sortKey={sortKey} sortDirection={sortDirection} onSort={onSort} />
+    <div className="grid items-center border-b border-black/5 dark:border-white/5" style={{ gridTemplateColumns }}>
+      <DetailsHeaderCol label="Name" k="name" col="name" sortKey={sortKey} sortDirection={sortDirection} onSort={onSort} onResizeStart={onResizeStart} />
+      <DetailsHeaderCol label="Size" k="size" col="size" sortKey={sortKey} sortDirection={sortDirection} onSort={onSort} onResizeStart={onResizeStart} />
+      <DetailsHeaderCol label="Modified" k="modifiedAt" col="modifiedAt" sortKey={sortKey} sortDirection={sortDirection} onSort={onSort} onResizeStart={onResizeStart} />
       <DetailsHeaderCol label="Type" k="type" sortKey={sortKey} sortDirection={sortDirection} onSort={onSort} />
     </div>
   );
@@ -938,9 +1009,11 @@ function FileItem({
   onRowDragLeave,
   onRowDrop,
   rowRef,
+  gridTemplateColumns,
 }: {
   entry: FileEntry;
   viewMode: ViewMode;
+  gridTemplateColumns?: string;
   isSelected: boolean;
   isCut: boolean;
   isJustPasted: boolean;
@@ -1067,7 +1140,8 @@ function FileItem({
       ref={rowRef}
       data-role="file-row"
       data-path={entry.path}
-      className={clsx(baseClasses, "grid grid-cols-[1fr_100px_160px_80px] items-center px-2 py-1 text-[13px] text-gray-800 dark:text-gray-200")}
+      className={clsx(baseClasses, "grid items-center px-2 py-1 text-[13px] text-gray-800 dark:text-gray-200")}
+      style={{ gridTemplateColumns }}
       onClick={(e) => {
         e.stopPropagation();
         onSelect(e);
