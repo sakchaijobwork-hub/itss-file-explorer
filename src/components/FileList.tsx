@@ -875,9 +875,11 @@ function DetailsHeaderCol({
       </button>
       {col && onResizeStart && (
         <div
-          className="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-accent/40"
+          className="group absolute -right-1.5 top-0 z-10 flex h-full w-3 cursor-col-resize items-center justify-center"
           onMouseDown={(e) => onResizeStart(col, e)}
-        />
+        >
+          <div className="h-3.5 w-[3px] rounded-full bg-black/15 group-hover:bg-accent dark:bg-white/20" />
+        </div>
       )}
     </div>
   );
@@ -897,7 +899,10 @@ function DetailsHeader({
   onResizeStart: (col: ResizableColumn, e: React.MouseEvent) => void;
 }) {
   return (
-    <div className="grid items-center border-b border-black/5 dark:border-white/5" style={{ gridTemplateColumns }}>
+    <div
+      className="sticky top-0 z-10 grid items-center border-b border-black/5 bg-surface-light dark:border-white/5 dark:bg-surface-dark"
+      style={{ gridTemplateColumns }}
+    >
       <DetailsHeaderCol label="Name" k="name" col="name" sortKey={sortKey} sortDirection={sortDirection} onSort={onSort} onResizeStart={onResizeStart} />
       <DetailsHeaderCol label="Size" k="size" col="size" sortKey={sortKey} sortDirection={sortDirection} onSort={onSort} onResizeStart={onResizeStart} />
       <DetailsHeaderCol label="Modified" k="modifiedAt" col="modifiedAt" sortKey={sortKey} sortDirection={sortDirection} onSort={onSort} onResizeStart={onResizeStart} />
