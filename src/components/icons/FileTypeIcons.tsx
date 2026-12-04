@@ -175,6 +175,70 @@ export function VisualBasicIcon(props: BadgeProps) {
   );
 }
 
+export function ResourceFileIcon(props: BadgeProps) {
+  return (
+    <SquircleBadge from="#5fa88f" to="#2d6e55" {...props}>
+      <Letter text="RESX" size={6} y={15.5} />
+    </SquircleBadge>
+  );
+}
+
+export function PhotoshopIcon(props: BadgeProps) {
+  return (
+    <SquircleBadge from="#2d9bf0" to="#001e36" {...props}>
+      <Letter text="Ps" size={9.5} y={16} />
+    </SquircleBadge>
+  );
+}
+
+export function IllustratorIcon(props: BadgeProps) {
+  return (
+    <SquircleBadge from="#ff9a3e" to="#a85a00" {...props}>
+      <Letter text="Ai" size={9.5} y={16} />
+    </SquircleBadge>
+  );
+}
+
+export function PowerShellIcon(props: BadgeProps) {
+  return (
+    <SquircleBadge from="#2f7bbf" to="#123a5e" {...props}>
+      <path
+        d="M6.5 8 11 12l-4.5 4M12.5 16h5"
+        fill="none"
+        stroke="#fff"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </SquircleBadge>
+  );
+}
+
+export function RegistryFileIcon(props: BadgeProps) {
+  return (
+    <SquircleBadge from="#6b7a99" to="#3a4a66" {...props}>
+      <Letter text="REG" size={6.5} y={15.5} />
+    </SquircleBadge>
+  );
+}
+
+export function BackupFileIcon(props: BadgeProps) {
+  return (
+    <SquircleBadge from="#b08968" to="#6b4a2f" {...props}>
+      <Letter text="BAK" size={6.5} y={15.5} />
+    </SquircleBadge>
+  );
+}
+
+export function RemoteDesktopFileIcon(props: BadgeProps) {
+  return (
+    <SquircleBadge from="#2f7bbf" to="#1a4a73" {...props}>
+      <rect x="5.5" y="6.5" width="13" height="9" rx="1.2" fill="none" stroke="#fff" strokeWidth="1.5" />
+      <path d="M9.5 18.5h5M12 15.5v3" fill="none" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" />
+    </SquircleBadge>
+  );
+}
+
 export function SolutionFileIcon(props: BadgeProps) {
   return (
     <SquircleBadge from="#9b5fd6" to="#5c2d91" {...props}>

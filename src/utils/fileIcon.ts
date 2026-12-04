@@ -24,18 +24,25 @@ import {
   ConfigFileIcon,
   LogFileIcon,
   DiskImageFileIcon,
+  ResourceFileIcon,
+  PhotoshopIcon,
+  IllustratorIcon,
+  PowerShellIcon,
+  RegistryFileIcon,
+  BackupFileIcon,
+  RemoteDesktopFileIcon,
   GenericFileIcon,
 } from "@/components/icons/FileTypeIcons";
 
 const DOC_EXTS = ["doc", "docx", "docm", "dotx", "dotm"];
 const XLS_EXTS = ["xls", "xlsx", "xlsm", "xltx", "xltm", "csv"];
 const PPT_EXTS = ["ppt", "pptx", "pptm", "ppsx", "ppsm", "potx", "potm", "key"];
-const IMAGE_EXTS = ["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "heic"];
+const IMAGE_EXTS = ["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "heic", "ico"];
 const VIDEO_EXTS = ["mp4", "mov", "mkv", "avi", "webm"];
 const AUDIO_EXTS = ["mp3", "wav", "flac", "aac", "m4a"];
 const ARCHIVE_EXTS = ["zip", "rar", "7z", "tar", "gz", "tgz"];
 const CODE_EXTS = ["js", "ts", "tsx", "jsx", "json", "java", "go", "rs", "html", "htm", "css", "c", "cpp", "sh", "command", "bat"];
-const DATABASE_EXTS = ["sql"];
+const DATABASE_EXTS = ["sql", "dbf", "mdb", "accdb"];
 const PYTHON_EXTS = ["py"];
 const CSHARP_EXTS = ["cs", "csx"];
 const VB_EXTS = ["vb"];
@@ -50,6 +57,13 @@ const FONT_EXTS = ["ttf", "otf", "woff", "woff2"];
 const CONFIG_EXTS = ["yaml", "yml", "xml", "ini", "env", "toml", "conf", "config"];
 const LOG_EXTS = ["log"];
 const DISK_IMAGE_EXTS = ["iso", "dmg"];
+const RESOURCE_EXTS = ["resx"];
+const PSD_EXTS = ["psd"];
+const AI_EXTS = ["ai"];
+const POWERSHELL_EXTS = ["ps1", "psm1", "psd1"];
+const REGISTRY_EXTS = ["reg"];
+const BACKUP_EXTS = ["bak", "old"];
+const RDP_EXTS = ["rdp"];
 
 type IconComponent = ComponentType<{ className?: string; style?: CSSProperties; color?: TagColor }>;
 
@@ -72,6 +86,13 @@ const EXT_MAP: Record<string, IconComponent> = {
   ...Object.fromEntries(CONFIG_EXTS.map((e) => [e, ConfigFileIcon])),
   ...Object.fromEntries(LOG_EXTS.map((e) => [e, LogFileIcon])),
   ...Object.fromEntries(DISK_IMAGE_EXTS.map((e) => [e, DiskImageFileIcon])),
+  ...Object.fromEntries(RESOURCE_EXTS.map((e) => [e, ResourceFileIcon])),
+  ...Object.fromEntries(PSD_EXTS.map((e) => [e, PhotoshopIcon])),
+  ...Object.fromEntries(AI_EXTS.map((e) => [e, IllustratorIcon])),
+  ...Object.fromEntries(POWERSHELL_EXTS.map((e) => [e, PowerShellIcon])),
+  ...Object.fromEntries(REGISTRY_EXTS.map((e) => [e, RegistryFileIcon])),
+  ...Object.fromEntries(BACKUP_EXTS.map((e) => [e, BackupFileIcon])),
+  ...Object.fromEntries(RDP_EXTS.map((e) => [e, RemoteDesktopFileIcon])),
   ...Object.fromEntries(XLS_EXTS.map((e) => [e, ExcelIcon])),
   ...Object.fromEntries(PPT_EXTS.map((e) => [e, PowerPointIcon])),
   ...Object.fromEntries(DOC_EXTS.map((e) => [e, WordIcon])),
@@ -96,11 +117,25 @@ const KIND_CATEGORIES: { label: string; exts: Set<string> }[] = [
   { label: "Spreadsheets", exts: new Set(XLS_EXTS) },
   { label: "Presentations", exts: new Set(PPT_EXTS) },
   { label: "Archives", exts: new Set(ARCHIVE_EXTS) },
-  { label: "Code", exts: new Set([...CODE_EXTS, ...DATABASE_EXTS, ...PYTHON_EXTS, ...CSHARP_EXTS, ...VB_EXTS, ...SOLUTION_EXTS]) },
-  { label: "Config & Logs", exts: new Set([...CONFIG_EXTS, ...LOG_EXTS]) },
-  { label: "Executables & Libraries", exts: new Set([...EXECUTABLE_EXTS, ...LIBRARY_EXTS, ...DISK_IMAGE_EXTS]) },
+  {
+    label: "Code",
+    exts: new Set([
+      ...CODE_EXTS,
+      ...DATABASE_EXTS,
+      ...PYTHON_EXTS,
+      ...CSHARP_EXTS,
+      ...VB_EXTS,
+      ...SOLUTION_EXTS,
+      ...RESOURCE_EXTS,
+      ...POWERSHELL_EXTS,
+    ]),
+  },
+  { label: "Config & Logs", exts: new Set([...CONFIG_EXTS, ...LOG_EXTS, ...REGISTRY_EXTS]) },
+  { label: "Executables & Libraries", exts: new Set([...EXECUTABLE_EXTS, ...LIBRARY_EXTS, ...DISK_IMAGE_EXTS, ...RDP_EXTS]) },
   { label: "Certificates", exts: new Set(CERTIFICATE_EXTS) },
   { label: "Fonts", exts: new Set(FONT_EXTS) },
+  { label: "Design", exts: new Set([...PSD_EXTS, ...AI_EXTS]) },
+  { label: "Backups", exts: new Set(BACKUP_EXTS) },
 ];
 
 export function getKindLabel(extension: string, isDirectory: boolean): string {
