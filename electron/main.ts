@@ -157,6 +157,7 @@ function buildAppMenu() {
             { label: "Name", click: () => sendMenuAction("sort-name") },
             { label: "Size", click: () => sendMenuAction("sort-size") },
             { label: "Date Modified", click: () => sendMenuAction("sort-modifiedAt") },
+            { label: "Date Created", click: () => sendMenuAction("sort-createdAt") },
             { label: "Type", click: () => sendMenuAction("sort-type") },
             { type: "separator" },
             { label: "Ascending", click: () => sendMenuAction("sort-asc") },

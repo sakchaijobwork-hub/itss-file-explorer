@@ -59,6 +59,7 @@ export function SettingsDialog() {
               <option value="name">Name</option>
               <option value="size">Size</option>
               <option value="modifiedAt">Date Modified</option>
+              <option value="createdAt">Date Created</option>
               <option value="type">Type</option>
             </select>
             <select

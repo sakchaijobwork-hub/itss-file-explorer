@@ -32,8 +32,8 @@ function selectMode(e: React.MouseEvent): "single" | "toggle" | "range" {
   return "single";
 }
 
-const DEFAULT_COLUMN_WIDTHS = { name: 280, size: 100, modifiedAt: 160, type: 90 };
-const MIN_COLUMN_WIDTHS = { name: 120, size: 60, modifiedAt: 110, type: 60 };
+const DEFAULT_COLUMN_WIDTHS = { name: 280, size: 100, modifiedAt: 160, createdAt: 160, type: 90 };
+const MIN_COLUMN_WIDTHS = { name: 120, size: 60, modifiedAt: 110, createdAt: 110, type: 60 };
 type ColumnWidths = typeof DEFAULT_COLUMN_WIDTHS;
 type ResizableColumn = keyof ColumnWidths;
 
@@ -160,7 +160,7 @@ export function FileList() {
     document.addEventListener("mouseup", onMouseUp);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const detailsGridTemplate = `${columnWidths.name}px ${columnWidths.size}px ${columnWidths.modifiedAt}px ${columnWidths.type}px`;
+  const detailsGridTemplate = `${columnWidths.name}px ${columnWidths.size}px ${columnWidths.modifiedAt}px ${columnWidths.createdAt}px ${columnWidths.type}px`;
   const [dropTargetPath, setDropTargetPath] = useState<string | null>(null);
   const [marquee, setMarquee] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   const marqueeStateRef = useRef<{ x0: number; y0: number; baseSelection: Set<string>; additive: boolean } | null>(null);
@@ -439,6 +439,7 @@ export function FileList() {
               { id: "sort:name", label: "Name", checked: sortKey === "name" },
               { id: "sort:size", label: "Size", checked: sortKey === "size" },
               { id: "sort:modifiedAt", label: "Date Modified", checked: sortKey === "modifiedAt" },
+              { id: "sort:createdAt", label: "Date Created", checked: sortKey === "createdAt" },
               { id: "sort:type", label: "Type", checked: sortKey === "type" },
               { type: "separator" as const, id: "sort-sep", label: "" },
               { id: "sortdir:asc", label: "Ascending", checked: sortDirection === "asc" },
@@ -906,6 +907,7 @@ function DetailsHeader({
       <DetailsHeaderCol label="Name" k="name" col="name" sortKey={sortKey} sortDirection={sortDirection} onSort={onSort} onResizeStart={onResizeStart} />
       <DetailsHeaderCol label="Size" k="size" col="size" sortKey={sortKey} sortDirection={sortDirection} onSort={onSort} onResizeStart={onResizeStart} />
       <DetailsHeaderCol label="Modified" k="modifiedAt" col="modifiedAt" sortKey={sortKey} sortDirection={sortDirection} onSort={onSort} onResizeStart={onResizeStart} />
+      <DetailsHeaderCol label="Created" k="createdAt" col="createdAt" sortKey={sortKey} sortDirection={sortDirection} onSort={onSort} onResizeStart={onResizeStart} />
       <DetailsHeaderCol label="Type" k="type" sortKey={sortKey} sortDirection={sortDirection} onSort={onSort} />
     </div>
   );
@@ -1175,6 +1177,7 @@ function FileItem({
           : formatBytes(entry.size)}
       </div>
       <div className="text-xs text-gray-500">{formatDate(entry.modifiedAt)}</div>
+      <div className="text-xs text-gray-500">{formatDate(entry.createdAt)}</div>
       <div className="text-xs text-gray-500">{entry.isDirectory ? "Folder" : entry.extension || "File"}</div>
     </div>
   );

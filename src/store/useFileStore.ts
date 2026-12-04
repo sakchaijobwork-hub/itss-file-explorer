@@ -323,6 +323,9 @@ export function sortEntries(entries: FileEntry[], key: SortKey, direction: SortD
       case "modifiedAt":
         cmp = a.modifiedAt - b.modifiedAt;
         break;
+      case "createdAt":
+        cmp = a.createdAt - b.createdAt;
+        break;
       case "type":
         cmp = a.extension.localeCompare(b.extension);
         break;

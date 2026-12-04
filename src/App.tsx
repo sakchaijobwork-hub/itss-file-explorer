@@ -233,6 +233,9 @@ export default function App() {
         case "sort-modifiedAt":
           setSort("modifiedAt");
           break;
+        case "sort-createdAt":
+          setSort("createdAt");
+          break;
         case "sort-type":
           setSort("type");
           break;

@@ -25,7 +25,7 @@ export interface OperationProgress {
   error?: string;
 }
 
-export type SortKey = "name" | "size" | "modifiedAt" | "type";
+export type SortKey = "name" | "size" | "modifiedAt" | "createdAt" | "type";
 export type SortDirection = "asc" | "desc";
 export type ViewMode = "grid" | "list" | "details" | "columns";
 
