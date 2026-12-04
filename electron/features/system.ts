@@ -18,7 +18,37 @@ export interface OpenWithApp {
 export interface OpenWithAppsResult {
   apps: OpenWithApp[];
   parallelsApps: OpenWithApp[];
+  parallelsOtherApps: OpenWithApp[];
 }
+
+// Parallels' Windows app stubs can't report real file associations (see the
+// comment on scanParallelsApps below), so this is a best-effort guess at
+// which installed Windows apps are likely to open a given extension, based
+// on common app-name keywords — just enough to put the likely candidates
+// first and push the rest ("every other Windows app") to the bottom of the
+// submenu instead of listing everything in one undifferentiated block.
+const PARALLELS_APP_NAME_HINTS: Record<string, string[]> = {
+  doc: ["word"], docx: ["word"], docm: ["word"], dotx: ["word"], dotm: ["word"], rtf: ["word", "wordpad"],
+  xls: ["excel"], xlsx: ["excel"], xlsm: ["excel"], xltx: ["excel"], xltm: ["excel"], csv: ["excel"],
+  ppt: ["powerpoint"], pptx: ["powerpoint"], pptm: ["powerpoint"], ppsx: ["powerpoint"], potx: ["powerpoint"],
+  pdf: ["acrobat", "reader", "pdf", "foxit"],
+  txt: ["notepad", "wordpad"],
+  vb: ["visual studio"], vbproj: ["visual studio"], cs: ["visual studio"], csproj: ["visual studio"],
+  csx: ["visual studio"], sln: ["visual studio"], slnx: ["visual studio"], resx: ["visual studio"],
+  reg: ["notepad", "registry"],
+  ini: ["notepad"], conf: ["notepad"], config: ["notepad"],
+  xml: ["notepad", "visual studio"], json: ["notepad", "visual studio"], yaml: ["notepad"], yml: ["notepad"],
+  log: ["notepad"],
+  js: ["visual studio", "notepad"], ts: ["visual studio", "notepad"], java: ["visual studio", "intellij"],
+  py: ["visual studio", "python"], sh: ["notepad"], html: ["chrome", "edge", "firefox"], htm: ["chrome", "edge", "firefox"],
+  psd: ["photoshop"], ai: ["illustrator"],
+  png: ["photos", "paint"], jpg: ["photos", "paint"], jpeg: ["photos", "paint"], gif: ["photos", "paint"], bmp: ["photos", "paint"],
+  mp3: ["media player", "groove"], wav: ["media player", "groove"],
+  mp4: ["media player", "vlc"], avi: ["media player", "vlc"], mov: ["media player", "vlc"], mkv: ["vlc", "media player"],
+  zip: ["winrar", "7-zip", "winzip"], rar: ["winrar"], "7z": ["7-zip"],
+  sql: ["sql server", "management studio"],
+  mdb: ["access"], accdb: ["access"], dbf: ["foxpro"],
+};
 
 interface ScannedApp extends OpenWithApp {
   extensions: Set<string>;
@@ -159,15 +189,25 @@ async function getParallelsApps(): Promise<(OpenWithApp & { iconPath: string | n
 }
 
 async function listOpenWithApps(filePath: string): Promise<OpenWithAppsResult> {
-  if (process.platform !== "darwin") return { apps: [], parallelsApps: [] };
+  if (process.platform !== "darwin") return { apps: [], parallelsApps: [], parallelsOtherApps: [] };
   const ext = path.extname(filePath).slice(1).toLowerCase();
-  if (!ext) return { apps: [], parallelsApps: [] };
+  if (!ext) return { apps: [], parallelsApps: [], parallelsOtherApps: [] };
   const [installed, parallels] = await Promise.all([getInstalledApps(), getParallelsApps()]);
   const matched = installed.filter((a) => a.extensions.has(ext)).sort((a, b) => a.name.localeCompare(b.name));
+
+  const hints = PARALLELS_APP_NAME_HINTS[ext] ?? [];
+  const parallelsMatched: typeof parallels = [];
+  const parallelsOther: typeof parallels = [];
+  for (const a of parallels) {
+    const nameLower = a.name.toLowerCase();
+    (hints.some((h) => nameLower.includes(h)) ? parallelsMatched : parallelsOther).push(a);
+  }
+
   await Promise.all([...matched, ...parallels].map((a) => getOpenWithAppIcon(a.path, a.iconPath)));
   return {
     apps: matched.map((a) => ({ path: a.path, name: a.name })),
-    parallelsApps: parallels,
+    parallelsApps: parallelsMatched,
+    parallelsOtherApps: parallelsOther,
   };
 }
 

@@ -288,7 +288,9 @@ export function FileList() {
     const canPaste =
       clipboard.paths.length > 0 || (await window.fileAPI.readClipboardFiles()).length > 0;
     const openWithResult =
-      entry && !entry.isDirectory ? await window.fileAPI.listOpenWithApps(entry.path) : { apps: [], parallelsApps: [] };
+      entry && !entry.isDirectory
+        ? await window.fileAPI.listOpenWithApps(entry.path)
+        : { apps: [], parallelsApps: [], parallelsOtherApps: [] };
 
     const items = entry
       ? [
@@ -304,15 +306,18 @@ export function FileList() {
                   ...(openWithResult.apps.length > 0
                     ? [{ type: "separator" as const, id: "openWith-sep1", label: "" }]
                     : []),
-                  ...(openWithResult.parallelsApps.length > 0
+                  ...(openWithResult.parallelsApps.length > 0 || openWithResult.parallelsOtherApps.length > 0
                     ? [
                         {
                           id: "openWithParallels",
                           label: "Windows Apps (Parallels)",
-                          submenu: openWithResult.parallelsApps.map((a) => ({
-                            id: `openWith:${a.path}`,
-                            label: a.name,
-                          })),
+                          submenu: [
+                            ...openWithResult.parallelsApps.map((a) => ({ id: `openWith:${a.path}`, label: a.name })),
+                            ...(openWithResult.parallelsApps.length > 0 && openWithResult.parallelsOtherApps.length > 0
+                              ? [{ type: "separator" as const, id: "openWithParallels-sep", label: "" }]
+                              : []),
+                            ...openWithResult.parallelsOtherApps.map((a) => ({ id: `openWith:${a.path}`, label: a.name })),
+                          ],
                         },
                         { type: "separator" as const, id: "openWith-sep2", label: "" },
                       ]

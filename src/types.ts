@@ -228,4 +228,5 @@ export interface OpenWithApp {
 export interface OpenWithAppsResult {
   apps: OpenWithApp[];
   parallelsApps: OpenWithApp[];
+  parallelsOtherApps: OpenWithApp[];
 }
