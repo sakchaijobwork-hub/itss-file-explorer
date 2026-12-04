@@ -14,7 +14,16 @@ import {
   ArchiveFileIcon,
   DatabaseIcon,
   PythonIcon,
+  CSharpIcon,
+  VisualBasicIcon,
   SolutionFileIcon,
+  LibraryFileIcon,
+  ExecutableFileIcon,
+  CertificateFileIcon,
+  FontFileIcon,
+  ConfigFileIcon,
+  LogFileIcon,
+  DiskImageFileIcon,
   GenericFileIcon,
 } from "@/components/icons/FileTypeIcons";
 
@@ -28,8 +37,19 @@ const ARCHIVE_EXTS = ["zip", "rar", "7z", "tar", "gz", "tgz"];
 const CODE_EXTS = ["js", "ts", "tsx", "jsx", "json", "java", "go", "rs", "html", "htm", "css", "c", "cpp", "sh", "command", "bat"];
 const DATABASE_EXTS = ["sql"];
 const PYTHON_EXTS = ["py"];
+const CSHARP_EXTS = ["cs", "csx"];
+const VB_EXTS = ["vb"];
 const SOLUTION_EXTS = ["sln", "slnx"];
 const TEXT_EXTS = ["txt", "md", "rtf", "pages"];
+const LIBRARY_EXTS = ["dll", "so", "dylib"];
+const EXECUTABLE_EXTS = ["exe", "msi", "app", "apk"];
+// "key" is deliberately excluded — it already belongs to Keynote (PPT_EXTS)
+// and that claim predates this list, so it keeps the PowerPoint icon.
+const CERTIFICATE_EXTS = ["pfx", "p12", "cer", "crt", "pem"];
+const FONT_EXTS = ["ttf", "otf", "woff", "woff2"];
+const CONFIG_EXTS = ["yaml", "yml", "xml", "ini", "env", "toml", "conf", "config"];
+const LOG_EXTS = ["log"];
+const DISK_IMAGE_EXTS = ["iso", "dmg"];
 
 type IconComponent = ComponentType<{ className?: string; style?: CSSProperties; color?: TagColor }>;
 
@@ -41,8 +61,17 @@ const EXT_MAP: Record<string, IconComponent> = {
   ...Object.fromEntries(CODE_EXTS.map((e) => [e, CodeFileIcon])),
   ...Object.fromEntries(DATABASE_EXTS.map((e) => [e, DatabaseIcon])),
   ...Object.fromEntries(PYTHON_EXTS.map((e) => [e, PythonIcon])),
+  ...Object.fromEntries(CSHARP_EXTS.map((e) => [e, CSharpIcon])),
+  ...Object.fromEntries(VB_EXTS.map((e) => [e, VisualBasicIcon])),
   ...Object.fromEntries(SOLUTION_EXTS.map((e) => [e, SolutionFileIcon])),
   ...Object.fromEntries(TEXT_EXTS.map((e) => [e, TextFileIcon])),
+  ...Object.fromEntries(LIBRARY_EXTS.map((e) => [e, LibraryFileIcon])),
+  ...Object.fromEntries(EXECUTABLE_EXTS.map((e) => [e, ExecutableFileIcon])),
+  ...Object.fromEntries(CERTIFICATE_EXTS.map((e) => [e, CertificateFileIcon])),
+  ...Object.fromEntries(FONT_EXTS.map((e) => [e, FontFileIcon])),
+  ...Object.fromEntries(CONFIG_EXTS.map((e) => [e, ConfigFileIcon])),
+  ...Object.fromEntries(LOG_EXTS.map((e) => [e, LogFileIcon])),
+  ...Object.fromEntries(DISK_IMAGE_EXTS.map((e) => [e, DiskImageFileIcon])),
   ...Object.fromEntries(XLS_EXTS.map((e) => [e, ExcelIcon])),
   ...Object.fromEntries(PPT_EXTS.map((e) => [e, PowerPointIcon])),
   ...Object.fromEntries(DOC_EXTS.map((e) => [e, WordIcon])),
@@ -67,7 +96,11 @@ const KIND_CATEGORIES: { label: string; exts: Set<string> }[] = [
   { label: "Spreadsheets", exts: new Set(XLS_EXTS) },
   { label: "Presentations", exts: new Set(PPT_EXTS) },
   { label: "Archives", exts: new Set(ARCHIVE_EXTS) },
-  { label: "Code", exts: new Set([...CODE_EXTS, ...DATABASE_EXTS, ...PYTHON_EXTS, ...SOLUTION_EXTS]) },
+  { label: "Code", exts: new Set([...CODE_EXTS, ...DATABASE_EXTS, ...PYTHON_EXTS, ...CSHARP_EXTS, ...VB_EXTS, ...SOLUTION_EXTS]) },
+  { label: "Config & Logs", exts: new Set([...CONFIG_EXTS, ...LOG_EXTS]) },
+  { label: "Executables & Libraries", exts: new Set([...EXECUTABLE_EXTS, ...LIBRARY_EXTS, ...DISK_IMAGE_EXTS]) },
+  { label: "Certificates", exts: new Set(CERTIFICATE_EXTS) },
+  { label: "Fonts", exts: new Set(FONT_EXTS) },
 ];
 
 export function getKindLabel(extension: string, isDirectory: boolean): string {

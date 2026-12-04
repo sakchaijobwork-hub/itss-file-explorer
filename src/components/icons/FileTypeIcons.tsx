@@ -159,10 +159,89 @@ export function PythonIcon(props: BadgeProps) {
   );
 }
 
+export function CSharpIcon(props: BadgeProps) {
+  return (
+    <SquircleBadge from="#9b5fd6" to="#6b3fa3" {...props}>
+      <Letter text="C#" size={10} y={16} />
+    </SquircleBadge>
+  );
+}
+
+export function VisualBasicIcon(props: BadgeProps) {
+  return (
+    <SquircleBadge from="#4f8fe0" to="#1e5aa8" {...props}>
+      <Letter text="VB" size={8.5} y={15.5} />
+    </SquircleBadge>
+  );
+}
+
 export function SolutionFileIcon(props: BadgeProps) {
   return (
     <SquircleBadge from="#9b5fd6" to="#5c2d91" {...props}>
       <Letter text="SLN" size={7} y={15.5} />
+    </SquircleBadge>
+  );
+}
+
+export function LibraryFileIcon(props: BadgeProps) {
+  return (
+    <SquircleBadge from="#5a7a99" to="#2f4a66" {...props}>
+      <Letter text="DLL" size={7} y={15.5} />
+    </SquircleBadge>
+  );
+}
+
+export function ExecutableFileIcon(props: BadgeProps) {
+  return (
+    <SquircleBadge from="#43484f" to="#1c1f24" {...props}>
+      <path d="M9 7.2v9.6l8-4.8-8-4.8Z" fill="#7ee787" />
+    </SquircleBadge>
+  );
+}
+
+export function CertificateFileIcon(props: BadgeProps) {
+  return (
+    <SquircleBadge from="#e0b23a" to="#a87310" {...props}>
+      <circle cx="9.3" cy="9.3" r="3.3" fill="none" stroke="#fff" strokeWidth="1.6" />
+      <path d="M11.6 11.6 17.8 17.8M15 14.6l1.9-1.9M17.4 17l1.9-1.9" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" />
+    </SquircleBadge>
+  );
+}
+
+export function FontFileIcon(props: BadgeProps) {
+  return (
+    <SquircleBadge from="#d96fa8" to="#9c2f6e" {...props}>
+      <Letter text="Aa" size={10} y={16} />
+    </SquircleBadge>
+  );
+}
+
+export function ConfigFileIcon(props: BadgeProps) {
+  return (
+    <SquircleBadge from="#5fa8a3" to="#2d6e69" {...props}>
+      <path
+        d="M12 9.3a2.7 2.7 0 1 0 0 5.4 2.7 2.7 0 0 0 0-5.4Zm7.1 1.9-1.4-.3a5.6 5.6 0 0 0-.5-1.2l.8-1.2a.5.5 0 0 0-.06-.63l-1.1-1.1a.5.5 0 0 0-.63-.06l-1.2.8a5.6 5.6 0 0 0-1.2-.5l-.3-1.4a.5.5 0 0 0-.49-.4h-1.56a.5.5 0 0 0-.49.4l-.3 1.4a5.6 5.6 0 0 0-1.2.5l-1.2-.8a.5.5 0 0 0-.63.06l-1.1 1.1a.5.5 0 0 0-.06.63l.8 1.2a5.6 5.6 0 0 0-.5 1.2l-1.4.3a.5.5 0 0 0-.4.49v1.56a.5.5 0 0 0 .4.49l1.4.3c.12.43.29.84.5 1.2l-.8 1.2a.5.5 0 0 0 .06.63l1.1 1.1a.5.5 0 0 0 .63.06l1.2-.8c.37.21.78.38 1.2.5l.3 1.4a.5.5 0 0 0 .49.4h1.56a.5.5 0 0 0 .49-.4l.3-1.4c.43-.12.84-.29 1.2-.5l1.2.8a.5.5 0 0 0 .63-.06l1.1-1.1a.5.5 0 0 0 .06-.63l-.8-1.2c.21-.37.38-.78.5-1.2l1.4-.3a.5.5 0 0 0 .4-.49v-1.56a.5.5 0 0 0-.4-.49Z"
+        fill="#fff"
+        opacity="0.95"
+      />
+    </SquircleBadge>
+  );
+}
+
+export function LogFileIcon(props: BadgeProps) {
+  return (
+    <SquircleBadge from="#7c8a97" to="#454e58" {...props}>
+      <Letter text="LOG" size={6.5} y={15.5} />
+    </SquircleBadge>
+  );
+}
+
+export function DiskImageFileIcon(props: BadgeProps) {
+  return (
+    <SquircleBadge from="#4f8fe0" to="#2256a3" {...props}>
+      <circle cx="12" cy="12" r="6.2" fill="#fff" opacity="0.92" />
+      <circle cx="12" cy="12" r="2" fill="#2256a3" />
+      <circle cx="12" cy="12" r="6.2" fill="none" stroke="#2256a3" strokeWidth="0.8" opacity="0.5" />
     </SquircleBadge>
   );
 }
