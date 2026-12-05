@@ -156,12 +156,14 @@ function SidebarItem({
   path,
   icon: Icon,
   iconFill,
+  iconStroke,
   onRemove,
 }: {
   label: string;
   path: string;
   icon: typeof Home;
   iconFill?: string;
+  iconStroke?: string;
   onRemove?: () => void;
 }) {
   const navigateTo = useFileStore((s) => s.navigateTo);
@@ -178,7 +180,7 @@ function SidebarItem({
       )}
     >
       <button onClick={() => navigateTo(path)} title={path} className="flex min-w-0 flex-1 items-center gap-2 text-left">
-        <Icon className="h-4 w-4 shrink-0" fill={iconFill} />
+        <Icon className="h-4 w-4 shrink-0" fill={iconFill} stroke={iconStroke} />
         <span className="truncate">{label}</span>
       </button>
       {onRemove && (
@@ -272,7 +274,7 @@ function FavoriteTreeItem({
           {expanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
         </span>
         <div className="min-w-0 flex-1">
-          <SidebarItem label={fav.name} path={fav.path} icon={Star} iconFill="#D98A2B" onRemove={() => removeFavorite(fav.path)} />
+          <SidebarItem label={fav.name} path={fav.path} icon={Star} iconFill="#FFC107" iconStroke="#FFC107" onRemove={() => removeFavorite(fav.path)} />
         </div>
       </div>
       {expanded &&
