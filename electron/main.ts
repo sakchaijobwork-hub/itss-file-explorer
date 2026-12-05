@@ -3,6 +3,8 @@ import type { MenuItemConstructorOptions } from "electron";
 import * as path from "node:path";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import chokidar, { FSWatcher } from "chokidar";
 import type { FileEntry, ReadDirResult } from "./shared/types";
 import { registerTagsIpc } from "./features/tags";
@@ -268,7 +270,43 @@ app.on("window-all-closed", () => {
 
 // ---------- helpers ----------
 
-async function toFileEntry(fullPath: string, dirent?: { name: string }): Promise<FileEntry | null> {
+const execFileAsync = promisify(execFile);
+const UF_HIDDEN = 0x8000;
+
+// A dot-prefixed name is the universal Unix "hidden" convention, but it
+// misses files whose hidden-ness comes from the macOS/BSD UF_HIDDEN chflag
+// instead — notably Word/Excel's "~$…" lock files, whose DOS Hidden
+// attribute macOS's SMB client surfaces as UF_HIDDEN. Node's fs.Stats has
+// no cross-platform field for that flag, so it's read via `stat -f %f`
+// (BSD stat, darwin-only) instead, batched per directory to avoid spawning
+// one process per entry.
+async function getHiddenFlagNames(dirPath: string, names: string[]): Promise<Set<string>> {
+  const hidden = new Set<string>();
+  if (process.platform !== "darwin" || names.length === 0) return hidden;
+  const CHUNK = 200;
+  for (let i = 0; i < names.length; i += CHUNK) {
+    const chunk = names.slice(i, i + CHUNK);
+    try {
+      const { stdout } = await execFileAsync("stat", ["-f", "%N\t%f", ...chunk], { cwd: dirPath });
+      for (const line of stdout.split("\n")) {
+        const tabIndex = line.lastIndexOf("\t");
+        if (tabIndex === -1) continue;
+        const flags = Number(line.slice(tabIndex + 1));
+        if (!Number.isNaN(flags) && (flags & UF_HIDDEN) !== 0) hidden.add(line.slice(0, tabIndex));
+      }
+    } catch {
+      // A file removed between readdir and stat (or any other stat error) —
+      // fall back to dot-prefix detection only for this chunk.
+    }
+  }
+  return hidden;
+}
+
+async function toFileEntry(
+  fullPath: string,
+  dirent?: { name: string },
+  hiddenFlagNames?: Set<string>
+): Promise<FileEntry | null> {
   try {
     const name = dirent?.name ?? path.basename(fullPath);
     const lstat = await fs.lstat(fullPath);
@@ -283,7 +321,7 @@ async function toFileEntry(fullPath: string, dirent?: { name: string }): Promise
       modifiedAt: stat.mtimeMs,
       createdAt: stat.birthtimeMs,
       extension: path.extname(name).replace(".", "").toLowerCase(),
-      hidden: name.startsWith("."),
+      hidden: name.startsWith(".") || (hiddenFlagNames?.has(name) ?? false),
     };
   } catch {
     return null;
@@ -294,8 +332,9 @@ async function toFileEntry(fullPath: string, dirent?: { name: string }): Promise
 
 ipcMain.handle("fs:readDir", async (_e, dirPath: string): Promise<ReadDirResult> => {
   const dirents = await fs.readdir(dirPath, { withFileTypes: true });
+  const hiddenFlagNames = await getHiddenFlagNames(dirPath, dirents.map((d) => d.name));
   const entries = (
-    await Promise.all(dirents.map((d) => toFileEntry(path.join(dirPath, d.name), d)))
+    await Promise.all(dirents.map((d) => toFileEntry(path.join(dirPath, d.name), d, hiddenFlagNames)))
   ).filter((e): e is FileEntry => e !== null);
   return { path: dirPath, entries };
 });
@@ -333,7 +372,11 @@ ipcMain.handle("fs:getDrives", async () => {
   }
 });
 
-ipcMain.handle("fs:getInfo", async (_e, targetPath: string) => toFileEntry(targetPath));
+ipcMain.handle("fs:getInfo", async (_e, targetPath: string) => {
+  const name = path.basename(targetPath);
+  const hiddenFlagNames = await getHiddenFlagNames(path.dirname(targetPath), [name]);
+  return toFileEntry(targetPath, undefined, hiddenFlagNames);
+});
 
 ipcMain.handle("fs:createFolder", async (_e, parentDir: string, name: string) => {
   const target = path.join(parentDir, name);
