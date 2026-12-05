@@ -1092,6 +1092,7 @@ function FileItem({
         ? "bg-accent/20 ring-1 ring-accent/40"
         : "hover:bg-black/5 dark:hover:bg-white/5",
     isCut && "opacity-50",
+    entry.hidden && !isCut && "opacity-60",
     isJustPasted && "animate-paste-flash"
   );
 
