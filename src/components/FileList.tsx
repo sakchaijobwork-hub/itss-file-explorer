@@ -707,7 +707,14 @@ export function FileList() {
   async function handleDrop(e: React.DragEvent) {
     e.preventDefault();
     if (!activeTab || e.dataTransfer.files.length === 0) return;
-    const paths = Array.from(e.dataTransfer.files).map((f) => window.fileAPI.getPathForFile(f));
+    // Dragging a row out starts a native OS drag (see onDragStart below), so
+    // dropping it back into empty space of the folder it already lives in
+    // arrives here too — same-folder entries would otherwise trigger a
+    // pointless self-copy (and an "already exists" replace prompt).
+    const paths = Array.from(e.dataTransfer.files)
+      .map((f) => window.fileAPI.getPathForFile(f))
+      .filter((p) => dirname(p) !== activeTab.path);
+    if (paths.length === 0) return;
     const opId = `drop-${Date.now()}`;
     try {
       await window.fileAPI.copy(paths, activeTab.path, opId);
