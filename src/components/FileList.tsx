@@ -97,8 +97,14 @@ export function FileList() {
     let list = entries;
     if (!showHidden) list = list.filter((e) => !e.hidden);
     if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      list = list.filter((e) => e.name.toLowerCase().includes(q));
+      const q = searchQuery.trim().toLowerCase();
+      if (/[*?]/.test(q)) {
+        const pattern = q.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".");
+        const re = new RegExp(`^${pattern}$`);
+        list = list.filter((e) => re.test(e.name.toLowerCase()));
+      } else {
+        list = list.filter((e) => e.name.toLowerCase().includes(q));
+      }
     }
     return sortEntries(list, sortKey, sortDirection);
   }, [entries, showHidden, searchQuery, sortKey, sortDirection]);
