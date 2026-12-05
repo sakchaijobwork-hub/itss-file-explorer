@@ -132,6 +132,9 @@ export function TabsBar() {
           <Plus className="h-3.5 w-3.5" />
         </button>
       </div>
+      <span className="select-none whitespace-nowrap pl-3 text-xs font-medium text-gray-400 dark:text-gray-500">
+        Intersoft Solution Co.,Ltd
+      </span>
     </div>
   );
 }

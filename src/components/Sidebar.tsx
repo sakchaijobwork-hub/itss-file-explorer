@@ -10,12 +10,17 @@ import {
   Bookmark,
   ChevronRight,
   ChevronDown,
+  Monitor,
+  FileText,
+  Download,
+  Clock,
+  Trash2,
 } from "lucide-react";
 
-const QUICK_ACCESS_EMOJI: Record<string, string> = {
-  Desktop: "🖥️",
-  Documents: "📄",
-  Downloads: "⬇️",
+const QUICK_ACCESS_BADGE: Record<string, { icon: typeof Home; bg: string }> = {
+  Desktop: { icon: Monitor, bg: "#888780" },
+  Documents: { icon: FileText, bg: "#EF9F27" },
+  Downloads: { icon: Download, bg: "#1D9E75" },
 };
 import { useFileStore } from "@/store/useFileStore";
 import { useUiStore } from "@/store/useUiStore";
@@ -152,7 +157,7 @@ function SidebarItem({
   icon: Icon,
   iconFill,
   iconStroke,
-  emoji,
+  badge,
   onRemove,
 }: {
   label: string;
@@ -160,7 +165,7 @@ function SidebarItem({
   icon: typeof Home;
   iconFill?: string;
   iconStroke?: string;
-  emoji?: string;
+  badge?: { icon: typeof Home; bg: string };
   onRemove?: () => void;
 }) {
   const navigateTo = useFileStore((s) => s.navigateTo);
@@ -177,8 +182,13 @@ function SidebarItem({
       )}
     >
       <button onClick={() => navigateTo(path)} title={path} className="flex min-w-0 flex-1 items-center gap-2 text-left">
-        {emoji ? (
-          <span className="flex h-4 w-4 shrink-0 items-center justify-center text-[15px] leading-none">{emoji}</span>
+        {badge ? (
+          <span
+            className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-md"
+            style={{ backgroundColor: badge.bg }}
+          >
+            <badge.icon className="h-3.5 w-3.5 text-white" strokeWidth={2} />
+          </span>
         ) : (
           <Icon className="h-4 w-4 shrink-0" fill={iconFill} stroke={iconStroke} />
         )}
@@ -424,28 +434,32 @@ export function Sidebar() {
           Favorites
         </div>
         <div className="flex flex-col gap-0.5">
-          <SidebarItem label="Home" path={home} icon={Home} emoji="🏠" />
+          <SidebarItem label="Home" path={home} icon={Home} badge={{ icon: Home, bg: "#378ADD" }} />
           {quickAccess.map((item) => (
             <SidebarItem
               key={item.path}
               label={item.name}
               path={item.path}
               icon={Star}
-              emoji={QUICK_ACCESS_EMOJI[item.name] ?? "⭐"}
+              badge={QUICK_ACCESS_BADGE[item.name] ?? { icon: Star, bg: "#7F77DD" }}
             />
           ))}
           <button
             onClick={() => openModal("recents")}
             className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-gray-700 hover:bg-black/5 dark:text-gray-300 dark:hover:bg-white/5"
           >
-            <span className="flex h-4 w-4 shrink-0 items-center justify-center text-[15px] leading-none">🕒</span>
+            <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-md" style={{ backgroundColor: "#7F77DD" }}>
+              <Clock className="h-3.5 w-3.5 text-white" strokeWidth={2} />
+            </span>
             <span className="truncate">Recents</span>
           </button>
           <button
             onClick={() => openModal("trash")}
             className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-gray-700 hover:bg-black/5 dark:text-gray-300 dark:hover:bg-white/5"
           >
-            <span className="flex h-4 w-4 shrink-0 items-center justify-center text-[15px] leading-none">🗑️</span>
+            <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-md" style={{ backgroundColor: "#E24B4A" }}>
+              <Trash2 className="h-3.5 w-3.5 text-white" strokeWidth={2} />
+            </span>
             <span className="truncate">Trash</span>
           </button>
         </div>
