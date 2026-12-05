@@ -1,26 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Clock,
   HardDrive,
   Home,
   Star,
   Plus,
   X,
-  Trash2,
   MonitorSmartphone,
   RefreshCw,
   Bookmark,
-  Monitor,
-  FileText,
-  Download,
   ChevronRight,
   ChevronDown,
 } from "lucide-react";
 
-const QUICK_ACCESS_ICONS: Record<string, typeof Home> = {
-  Desktop: Monitor,
-  Documents: FileText,
-  Downloads: Download,
+const QUICK_ACCESS_EMOJI: Record<string, string> = {
+  Desktop: "🖥️",
+  Documents: "📄",
+  Downloads: "⬇️",
 };
 import { useFileStore } from "@/store/useFileStore";
 import { useUiStore } from "@/store/useUiStore";
@@ -157,6 +152,7 @@ function SidebarItem({
   icon: Icon,
   iconFill,
   iconStroke,
+  emoji,
   onRemove,
 }: {
   label: string;
@@ -164,6 +160,7 @@ function SidebarItem({
   icon: typeof Home;
   iconFill?: string;
   iconStroke?: string;
+  emoji?: string;
   onRemove?: () => void;
 }) {
   const navigateTo = useFileStore((s) => s.navigateTo);
@@ -180,7 +177,11 @@ function SidebarItem({
       )}
     >
       <button onClick={() => navigateTo(path)} title={path} className="flex min-w-0 flex-1 items-center gap-2 text-left">
-        <Icon className="h-4 w-4 shrink-0" fill={iconFill} stroke={iconStroke} />
+        {emoji ? (
+          <span className="flex h-4 w-4 shrink-0 items-center justify-center text-[15px] leading-none">{emoji}</span>
+        ) : (
+          <Icon className="h-4 w-4 shrink-0" fill={iconFill} stroke={iconStroke} />
+        )}
         <span className="truncate">{label}</span>
       </button>
       {onRemove && (
@@ -423,27 +424,28 @@ export function Sidebar() {
           Favorites
         </div>
         <div className="flex flex-col gap-0.5">
-          <SidebarItem label="Home" path={home} icon={Home} />
+          <SidebarItem label="Home" path={home} icon={Home} emoji="🏠" />
           {quickAccess.map((item) => (
             <SidebarItem
               key={item.path}
               label={item.name}
               path={item.path}
-              icon={QUICK_ACCESS_ICONS[item.name] ?? Star}
+              icon={Star}
+              emoji={QUICK_ACCESS_EMOJI[item.name] ?? "⭐"}
             />
           ))}
           <button
             onClick={() => openModal("recents")}
             className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-gray-700 hover:bg-black/5 dark:text-gray-300 dark:hover:bg-white/5"
           >
-            <Clock className="h-4 w-4 shrink-0" />
+            <span className="flex h-4 w-4 shrink-0 items-center justify-center text-[15px] leading-none">🕒</span>
             <span className="truncate">Recents</span>
           </button>
           <button
             onClick={() => openModal("trash")}
             className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-gray-700 hover:bg-black/5 dark:text-gray-300 dark:hover:bg-white/5"
           >
-            <Trash2 className="h-4 w-4 shrink-0" />
+            <span className="flex h-4 w-4 shrink-0 items-center justify-center text-[15px] leading-none">🗑️</span>
             <span className="truncate">Trash</span>
           </button>
         </div>
