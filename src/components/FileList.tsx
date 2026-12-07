@@ -1116,7 +1116,7 @@ function FileItem({
         onDoubleClick={onOpen}
         onAuxClick={handleAuxClick}
         onContextMenu={onContextMenu}
-        draggable
+        draggable={!isRenaming}
         onDragStart={onDragStart}
         onDragEnd={onDragEnd}
         onDragOver={onRowDragOver}
@@ -1145,7 +1145,7 @@ function FileItem({
         onDoubleClick={onOpen}
         onAuxClick={handleAuxClick}
         onContextMenu={onContextMenu}
-        draggable
+        draggable={!isRenaming}
         onDragStart={onDragStart}
         onDragEnd={onDragEnd}
         onDragOver={onRowDragOver}
@@ -1175,7 +1175,7 @@ function FileItem({
       onDoubleClick={onOpen}
       onAuxClick={handleAuxClick}
       onContextMenu={onContextMenu}
-      draggable
+      draggable={!isRenaming}
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
       onDragOver={onRowDragOver}
