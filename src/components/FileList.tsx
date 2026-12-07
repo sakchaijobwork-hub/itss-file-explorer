@@ -582,14 +582,16 @@ export function FileList() {
       }
       case "compress": {
         if (!activeTab) break;
-        const defaultPath = `${activeTab.path}/${entry?.name ?? "archive"}.zip`;
+        const baseName = entry && !entry.isDirectory ? entry.name.replace(/\.[^./]+$/, "") : (entry?.name ?? "archive");
+        const defaultPath = `${activeTab.path}/${baseName}.zip`;
         const dest = await window.fileAPI.saveDialog(defaultPath, [{ name: "Zip Archive", extensions: ["zip"] }]);
         if (dest) await window.fileAPI.compress(selectedList, dest);
         break;
       }
       case "compressTarGz": {
         if (!activeTab) break;
-        const defaultPath = `${activeTab.path}/${entry?.name ?? "archive"}.tar.gz`;
+        const baseName = entry && !entry.isDirectory ? entry.name.replace(/\.[^./]+$/, "") : (entry?.name ?? "archive");
+        const defaultPath = `${activeTab.path}/${baseName}.tar.gz`;
         const dest = await window.fileAPI.saveDialog(defaultPath, [{ name: "Tar GZip Archive", extensions: ["tar.gz", "tgz"] }]);
         if (dest) await window.fileAPI.compressTar(selectedList, dest, true);
         break;
