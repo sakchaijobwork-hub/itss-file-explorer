@@ -793,11 +793,10 @@ function getMenuIcon(id: string): Electron.NativeImage | undefined {
   const cached = menuIconCache.get(name);
   if (cached) return cached;
   const iconPath = path.join(app.getAppPath(), "electron/assets/menu-icons", `${name}.png`);
-  // Let the native menu scale this down itself rather than pre-resizing:
-  // NativeImage.resize() uses a crude filter that merges thin icon strokes
-  // into solid blobs when shrinking from the 64px source to menu size.
+  // These icons are colored per function, so they must NOT be marked as
+  // template images — a template image is always re-rendered by macOS as
+  // a monochrome mask, which would strip the color out.
   const image = nativeImage.createFromPath(iconPath);
-  image.setTemplateImage(true);
   menuIconCache.set(name, image);
   return image;
 }
