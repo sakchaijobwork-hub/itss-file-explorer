@@ -3,6 +3,7 @@ import { ChevronRight, GitBranch, Pencil } from "lucide-react";
 import { useFileStore } from "@/store/useFileStore";
 import { useUiStore } from "@/store/useUiStore";
 import { splitPathSegments } from "@/utils/format";
+import { RenameInput } from "./RenameInput";
 import type { GitStatusResult } from "@/types";
 
 export function Breadcrumb() {
@@ -13,6 +14,7 @@ export function Breadcrumb() {
   const setEditing = useUiStore((s) => s.setAddressBarEditing);
   const [inputValue, setInputValue] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const [renamingSegmentPath, setRenamingSegmentPath] = useState<string | null>(null);
 
   useEffect(() => {
     if (!activeTab) return;
@@ -59,15 +61,27 @@ export function Breadcrumb() {
     );
   }
 
-  const segments = splitPathSegments(activeTab.path);
+  const currentPath = activeTab.path;
+  const segments = splitPathSegments(currentPath);
 
-  async function copyPath(path: string, name: string) {
+  async function segmentMenu(path: string, name: string, renamable: boolean) {
     const action = await window.fileAPI.showContextMenu([
       { id: "copyPath", label: "Copy Path" },
       { id: "copyName", label: "Copy Name" },
+      ...(renamable ? [{ id: "rename", label: "Rename…" }] : []),
     ]);
     if (action === "copyPath") await navigator.clipboard.writeText(path);
     else if (action === "copyName") await navigator.clipboard.writeText(name);
+    else if (action === "rename") setRenamingSegmentPath(path);
+  }
+
+  async function commitSegmentRename(oldPath: string, value: string) {
+    setRenamingSegmentPath(null);
+    const trimmed = value.trim();
+    if (!trimmed || trimmed === splitPathSegments(oldPath).at(-1)?.label) return;
+    const newPath = await window.fileAPI.rename(oldPath, trimmed);
+    const newFullPath = newPath + currentPath.slice(oldPath.length);
+    navigateTo(newFullPath);
   }
 
   return (
@@ -76,23 +90,33 @@ export function Breadcrumb() {
       onDoubleClick={() => setEditing(true)}
       onContextMenu={(e) => {
         e.preventDefault();
-        copyPath(activeTab.path, segments[segments.length - 1]?.label ?? activeTab.path);
+        const last = segments[segments.length - 1];
+        segmentMenu(activeTab.path, last?.label ?? activeTab.path, segments.length > 1);
       }}
     >
       {segments.map((seg, i) => (
         <div key={seg.path} className="flex shrink-0 items-center gap-0.5">
           {i > 0 && <ChevronRight className="h-3 w-3 text-gray-400" />}
-          <button
-            onClick={() => navigateTo(seg.path)}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              copyPath(seg.path, seg.label);
-            }}
-            className="rounded px-1.5 py-0.5 hover:bg-black/5 dark:hover:bg-white/10"
-          >
-            {seg.label}
-          </button>
+          {renamingSegmentPath === seg.path ? (
+            <RenameInput
+              defaultValue={seg.label}
+              onCommit={(value) => commitSegmentRename(seg.path, value)}
+              onCancel={() => setRenamingSegmentPath(null)}
+              className="rounded border border-accent bg-transparent px-1.5 py-0.5 font-mono text-xs outline-none"
+            />
+          ) : (
+            <button
+              onClick={() => navigateTo(seg.path)}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                segmentMenu(seg.path, seg.label, i > 0);
+              }}
+              className="rounded px-1.5 py-0.5 hover:bg-black/5 dark:hover:bg-white/10"
+            >
+              {seg.label}
+            </button>
+          )}
         </div>
       ))}
       <button
